@@ -1,0 +1,28 @@
+# LiteLLM Proxy model routing (技术方案 §5.2). Business code only ever
+# references the model_name column (gen-main / gen-light / embed); the
+# litellm_params column is the only place that names a real provider/model,
+# so swapping providers or pointing api_base at the RHCloud MaaS gateway
+# (QT2) never touches application code.
+model_list:
+  - model_name: gen-main # U2 / U3 / U6 — generation & translation quality
+    litellm_params:
+      model: anthropic/claude-sonnet-latest
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: gen-light # intent normalization / U5 判定 / U7 比对 — cost-sensitive
+    litellm_params:
+      model: anthropic/claude-haiku-latest
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: embed # FKB retrieval (bge-m3, §5.3)
+    litellm_params:
+      model: openai/bge-m3
+      api_base: os.environ/EMBED_BASE
+      api_key: os.environ/EMBED_API_KEY
+
+litellm_settings:
+  # Every request is tagged with the calling space_id via the `user` field
+  # (apps/worker/worker/llm/client.py) — request_timeout/retries below give
+  # every model list entry the same accepted-cost defaults unless a task
+  # overrides them per call.
+  request_timeout: 30
+  num_retries: 2
+  drop_params: true

@@ -91,6 +91,12 @@ uv run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id 6598
 
 创建一个 household_space + 雇主/雇员两个 member（`status=invited`）+ 一个 active 的 employment_episode。两个 wa_id 中任一方发出的第一条消息都会触发上面的绑定流程。
 
+## LLM 网关（`infra/llm/router.yaml`, `apps/worker/worker/llm/`）
+
+`make up` 额外拉起 `litellm` 服务（LiteLLM Proxy），配置见 `infra/llm/router.yaml`：业务代码只认三个逻辑模型名——`gen-main`（U2/U3/U6）、`gen-light`（意图归一/U5/U7）、`embed`（FKB 检索用 bge-m3）——真实供应商/模型只在该文件里出现；要切到 RHCloud MaaS 网关（QT2）只需改 `LITELLM_API_BASE`，业务代码零改动。
+
+`worker.llm.client.LLMClient` 用 `openai` SDK 指向网关（OpenAI 兼容协议），超时/重试直接复用 SDK 内建机制；每次调用都在日志中带 `space_id`（同时作为 OpenAI `user` 字段透传给 LiteLLM 用于按空间计费）。真实调用需要 `ANTHROPIC_API_KEY`/`EMBED_BASE`/`EMBED_API_KEY`（本仓库没有真实凭据，无法验证真实供应商调用；`apps/worker/tests/llm/` 用 stub 响应验证三个逻辑模型的调用契约与日志标注，符合验收标准"测试可打桩"）。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。

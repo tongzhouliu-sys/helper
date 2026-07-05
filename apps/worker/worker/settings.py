@@ -30,6 +30,12 @@ class Settings(BaseSettings):
         alias="CONSENT_MESSAGE_TEXT",
     )
 
+    #: LiteLLM Proxy gateway (§5.2). api_base is the only thing that changes
+    #: to repoint at the RHCloud MaaS gateway (QT2); business code never
+    #: sees it, only the logical model names in infra/llm/router.yaml.
+    llm_api_base: str = Field(alias="LITELLM_API_BASE")
+    llm_api_key: str = Field(alias="LITELLM_MASTER_KEY")
+
 
 @lru_cache
 def get_settings() -> Settings:

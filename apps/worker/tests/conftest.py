@@ -20,4 +20,6 @@ def worker_settings_env() -> dict[str, str]:
         "REDIS_MAIN_URL": "redis://localhost:6379/0",
         "META_ACCESS_TOKEN": "test-access-token",
         "META_PHONE_NUMBER_ID": "test-phone-number-id",
+        "LITELLM_API_BASE": "http://localhost:4000",
+        "LITELLM_MASTER_KEY": "sk-test-master-key",
     }
