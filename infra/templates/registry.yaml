@@ -1,0 +1,63 @@
+# Active-messaging template registry (技术方案 §4.2, §5.5 item 5, G6 item 5).
+#
+# One-to-one with packages/schemas/schemas/enums.py's OutboundType — this
+# is the *only* whitelist of proactive/out-of-window sends this system is
+# allowed to make; apps/worker/worker/channel/templates.py validates the
+# two stay in lockstep and refuses (loudly) any outbound_type or language
+# not listed here.
+#
+# `name` is the Meta-approved template name (WABA template library);
+# `variables` is the body variable count that template was approved with.
+# tl/id are `null` placeholders — those templates haven't been submitted
+# for approval yet; E6-T01 fills them in when tl/id are enabled.
+
+templates:
+  consent_onboarding:
+    zh:
+      name: consent_onboarding_zh
+      variables: 1
+    en:
+      name: consent_onboarding_en
+      variables: 1
+    tl: null
+    id: null
+
+  msg_delivery:
+    zh:
+      name: msg_delivery_zh
+      variables: 1
+    en:
+      name: msg_delivery_en
+      variables: 1
+    tl: null
+    id: null
+
+  confirm_request:
+    zh:
+      name: confirm_request_zh
+      variables: 1
+    en:
+      name: confirm_request_en
+      variables: 1
+    tl: null
+    id: null
+
+  summary_notice:
+    zh:
+      name: summary_notice_zh
+      variables: 2
+    en:
+      name: summary_notice_en
+      variables: 2
+    tl: null
+    id: null
+
+  sediment_proposal:
+    zh:
+      name: sediment_proposal_zh
+      variables: 1
+    en:
+      name: sediment_proposal_en
+      variables: 1
+    tl: null
+    id: null
