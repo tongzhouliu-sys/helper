@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     #: task first writes phone_enc wires the KMS SDK call behind this id.
     phone_encryption_key_id: str | None = Field(default=None, alias="PHONE_ENCRYPTION_KEY_ID")
 
+    #: Meta WhatsApp Cloud API (§4.1). All four required: the webhook can't
+    #: verify signatures or do the GET handshake without them, and the
+    #: unknown-number guidance reply can't be sent without an access token.
+    meta_verify_token: str = Field(alias="META_VERIFY_TOKEN")
+    meta_app_secret: str = Field(alias="META_APP_SECRET")
+    meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
+    meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
+
 
 @lru_cache
 def get_settings() -> Settings:

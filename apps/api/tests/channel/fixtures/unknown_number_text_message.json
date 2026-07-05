@@ -1,0 +1,32 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "WABA_ID",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "6598765432",
+              "phone_number_id": "PHONE_NUMBER_ID"
+            },
+            "contacts": [
+              {"profile": {"name": "Stranger"}, "wa_id": "6590000000"}
+            ],
+            "messages": [
+              {
+                "from": "6590000000",
+                "id": "wamid.test-message-unknown",
+                "timestamp": "1735689600",
+                "type": "text",
+                "text": {"body": "hello?"}
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

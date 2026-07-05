@@ -6,16 +6,6 @@ from api.settings import Settings
 from fastapi.testclient import TestClient
 
 
-@pytest.fixture
-def settings() -> Settings:
-    return Settings(
-        _env_file=None,  # type: ignore[call-arg]
-        DATABASE_URL="postgresql+psycopg://u:p@localhost/db",
-        REDIS_MAIN_URL="redis://localhost:6379/0",
-        REDIS_DRAFT_URL="redis://localhost:6380/0",
-    )
-
-
 def test_health_returns_200(settings: Settings) -> None:
     app = create_app(settings=settings)
     with TestClient(app) as client:

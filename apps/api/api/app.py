@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from api.channel.router import router as whatsapp_router
 from api.logging import configure_logging
 from api.middleware import TraceIdMiddleware
 from api.settings import Settings, get_settings
@@ -47,7 +48,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment)
 
     app = FastAPI(title="household-api", lifespan=_make_lifespan(settings))
+    app.state.settings = settings
     app.add_middleware(TraceIdMiddleware)
+    app.include_router(whatsapp_router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

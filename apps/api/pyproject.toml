@@ -11,7 +11,12 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "redis>=5.2",
   "sentry-sdk[fastapi]>=2.17",
+  "httpx>=0.27",
+  "household-schemas",
 ]
+
+[tool.uv.sources]
+household-schemas = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

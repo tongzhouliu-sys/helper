@@ -1,0 +1,106 @@
+"""WhatsApp webhook: GET verify-token handshake, POST message intake (§4.1,
+§4.4, §7.1).
+
+POST flow: signature check -> idempotency claim -> member routing lookup
+-> enqueue to inbox:{wa_id} Stream -> 200. Every step up to enqueue is a
+fast local Redis/Postgres call, matching the documented ACK path (§4.4);
+the one genuinely slow, external call in this module (the unknown-number
+guidance reply, over the network to Meta) is scheduled as a background
+task so it never delays the ACK. Any failure after signature verification
+is caught, logged to a dead-letter list, and still answered with 200 —
+Meta retries aggressively on non-2xx, so a transient local failure must
+never look like a signature/auth problem to the caller (§7.1).
+"""
+
+import json
+import logging
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi.responses import PlainTextResponse, Response
+
+from api.channel.idempotency import claim_message_id
+from api.channel.members import find_space_id_by_wa_id
+from api.channel.outbound import send_text_message
+from api.channel.parsing import extract_envelopes
+from api.channel.security import SIGNATURE_HEADER, verify_signature
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+UNKNOWN_NUMBER_GUIDANCE = (
+    "Hi! This WhatsApp number isn't linked to a household yet. "
+    "Please ask your household owner to add you, or contact support."
+)
+
+INBOX_STREAM_PREFIX = "inbox:"
+DEAD_LETTER_KEY = "webhook:deadletter"
+
+
+@router.get("/webhook/whatsapp")
+async def verify_webhook(request: Request) -> Response:
+    settings = request.app.state.settings
+    params = request.query_params
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge")
+
+    if mode == "subscribe" and challenge and token == settings.meta_verify_token:
+        return PlainTextResponse(challenge, status_code=200)
+    return PlainTextResponse("forbidden", status_code=403)
+
+
+@router.post("/webhook/whatsapp")
+async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -> Response:
+    settings = request.app.state.settings
+    body = await request.body()
+    signature = request.headers.get(SIGNATURE_HEADER)
+
+    if not verify_signature(body, signature, settings.meta_app_secret):
+        return PlainTextResponse("forbidden", status_code=403)
+
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError:
+        logger.warning("dropping webhook body that is not valid JSON")
+        return PlainTextResponse("ok", status_code=200)
+
+    try:
+        await _process_payload(request, payload, background_tasks)
+    except Exception:
+        logger.exception("webhook processing failed; routing to dead-letter")
+        await request.app.state.redis_main.rpush(DEAD_LETTER_KEY, json.dumps(payload))
+
+    return PlainTextResponse("ok", status_code=200)
+
+
+async def _process_payload(
+    request: Request, payload: dict[str, Any], background_tasks: BackgroundTasks
+) -> None:
+    settings = request.app.state.settings
+    redis_main = request.app.state.redis_main
+    db_engine = request.app.state.db_engine
+
+    for envelope in extract_envelopes(payload):
+        is_new = await claim_message_id(redis_main, envelope.message_id)
+        if not is_new:
+            logger.info("duplicate message_id=%s, dropping replay", envelope.message_id)
+            continue
+
+        space_id = await find_space_id_by_wa_id(db_engine, envelope.wa_id)
+        if space_id is None:
+            logger.info("unknown wa_id=%s, discarding and replying with guidance", envelope.wa_id)
+            background_tasks.add_task(
+                send_text_message,
+                access_token=settings.meta_access_token,
+                phone_number_id=settings.meta_phone_number_id,
+                to_wa_id=envelope.wa_id,
+                body=UNKNOWN_NUMBER_GUIDANCE,
+            )
+            continue
+
+        await redis_main.xadd(
+            f"{INBOX_STREAM_PREFIX}{envelope.wa_id}",
+            {"envelope": envelope.model_dump_json()},
+        )

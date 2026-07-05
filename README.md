@@ -61,11 +61,17 @@ uv run alembic -c infra/alembic/alembic.ini revision -m "..."  # 新增迁移
 ## 运行 apps/api
 
 ```bash
-uv run uvicorn api.main:app --reload   # 需要 .env 中的 DATABASE_URL / REDIS_MAIN_URL / REDIS_DRAFT_URL
+uv run uvicorn api.main:app --reload   # 需要 .env 中全部必填变量（见 .env.example）
 curl http://127.0.0.1:8000/health      # {"status": "ok"}
 ```
 
 启动即构造 `Settings`：任一必填环境变量缺失都会在导入期抛出明确的 pydantic 校验错误并终止进程，而不是等到首个请求才失败。每个请求的结构化 JSON 日志（`api.request` logger）都带 `trace_id`，并通过 `x-trace-id` 响应头回传；调用方也可传入该请求头以延续上游 trace_id。
+
+## WhatsApp Webhook（`apps/api/api/channel/`）
+
+`GET /webhook/whatsapp` 承载 Meta 的 verify token 握手；`POST /webhook/whatsapp` 校验 `X-Hub-Signature-256` → `message.id` 幂等（Redis SETNX，24h）→ 未注册号码丢弃并异步回引导语 → 已注册号码写入 `inbox:{wa_id}` Stream → 200。签名校验失败返回 403；其余任何处理失败都会记录到 `webhook:deadletter` 列表并仍返回 200，避免 Meta 触发重试风暴。引导语回复通过 `BackgroundTasks` 调度，不阻塞 ACK。`apps/api/tests/channel/` 用录制的 webhook fixtures 回放测试签名、幂等、未知号码与失败隔离路径。
+
+**当前无法验证的部分**：本仓库没有真实 Meta WhatsApp Business 账号/Access Token，因此无法对 Meta 测试号做真实收发验证（技术方案 M0 验收项"测试号收发文本"）；等 QT3（WhatsApp 接入主体）落定并拿到测试号 + token 后再补验证。
 
 ## 关键约定
 
