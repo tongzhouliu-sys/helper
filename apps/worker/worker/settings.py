@@ -18,6 +18,18 @@ class Settings(BaseSettings):
     meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
     meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
 
+    #: First-contact binding text (§4.5, §8 PDPA). Configured plain text for
+    #: now; the registered T0 consent_onboarding template replaces this call
+    #: site in E3-T07 without changing the binding logic around it.
+    consent_message_text: str = Field(
+        default=(
+            "Welcome! This number is now linked to your household space. "
+            "Messages here are used to coordinate daily tasks and standards "
+            "with your household. Reply anytime to get started."
+        ),
+        alias="CONSENT_MESSAGE_TEXT",
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

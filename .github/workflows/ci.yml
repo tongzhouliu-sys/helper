@@ -65,7 +65,7 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Mypy
-        run: uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic
+        run: uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic infra/scripts
 
       - name: Pytest
         run: uv run pytest

@@ -19,5 +19,5 @@ check:
 	uv sync --all-packages
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic
+	uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic infra/scripts
 	uv run pytest

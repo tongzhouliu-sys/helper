@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from schemas.drafts import InboundMessageType, WebhookEnvelope
-from worker.tasks import echo_handler
+from worker.handlers.echo import echo_handler
 
 
 def _envelope_fields(envelope: WebhookEnvelope) -> dict[bytes, bytes]:
@@ -31,7 +31,7 @@ async def test_echo_handler_sends_back_the_same_text() -> None:
     fake_client = AsyncMock()
     fake_client.send_message.return_value.id = "wamid.echo-1"
 
-    with patch("worker.tasks.WhatsApp", return_value=fake_client):
+    with patch("worker.handlers.echo.WhatsApp", return_value=fake_client):
         await echo_handler(_envelope_fields(envelope))
 
     fake_client.send_message.assert_awaited_once_with(to="6591234567", text="厨房")
@@ -47,7 +47,7 @@ async def test_echo_handler_skips_non_text_messages() -> None:
     )
 
     fake_client = AsyncMock()
-    with patch("worker.tasks.WhatsApp", return_value=fake_client):
+    with patch("worker.handlers.echo.WhatsApp", return_value=fake_client):
         await echo_handler(_envelope_fields(envelope))
 
     fake_client.send_message.assert_not_awaited()
@@ -63,7 +63,7 @@ async def test_echo_handler_skips_text_message_with_empty_body() -> None:
     )
 
     fake_client = AsyncMock()
-    with patch("worker.tasks.WhatsApp", return_value=fake_client):
+    with patch("worker.handlers.echo.WhatsApp", return_value=fake_client):
         await echo_handler(_envelope_fields(envelope))
 
     fake_client.send_message.assert_not_awaited()

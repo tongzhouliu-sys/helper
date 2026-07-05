@@ -4,6 +4,7 @@ from schemas.enums import (
     EventState,
     EventType,
     Level,
+    MemberStatus,
     OutboundType,
     Visibility,
 )
@@ -67,3 +68,7 @@ def test_outbound_type_is_t0_to_t4_whitelist() -> None:
         "sediment_proposal",
     ]
     assert len(OutboundType) == 5
+
+
+def test_member_status_values() -> None:
+    assert {member.value for member in MemberStatus} == {"invited", "active"}

@@ -15,6 +15,17 @@ class MemberRole(StrEnum):
     AGENCY_CONTACT = "agency_contact"
 
 
+class MemberStatus(StrEnum):
+    """Pre-registered (seed/console) vs. having completed first-contact
+    binding + consent (§4.5, §8 PDPA). The DB column has no CHECK constraint
+    for this yet (unspecified when the E1-T04 migration landed); enforced
+    at the application layer here until a follow-up migration tightens it.
+    """
+
+    INVITED = "invited"
+    ACTIVE = "active"
+
+
 class EpisodeStatus(StrEnum):
     ACTIVE = "active"
     ARCHIVED = "archived"

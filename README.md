@@ -38,7 +38,7 @@ make down                 # 停止全部容器
 ```bash
 uv run ruff check .          # lint
 uv run ruff format --check . # 格式检查
-uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic
+uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic infra/scripts
 uv run pytest                # 单元测试
 uv run pre-commit install    # 安装 git hook（首次）
 uv run pre-commit run -a     # 手动跑全部 pre-commit 检查
@@ -81,7 +81,15 @@ uv run arq worker.main.WorkerSettings   # 需要 .env 中全部必填变量（�
 
 启动时并行跑两套机制（§2.1/§2.3）：arq 自身的任务队列（本 Task 尚无业务任务，函数列表为空，占位供后续 U1–U7/ASR/TTS 等任务挂载）；以及一个常驻的 `inbox:{wa_id}` Stream 分发器——按 `inbox:*` 发现活跃成员，每个成员各起一个消费任务，同一成员内严格 FIFO（用 Redis consumer group 顺序 XREADGROUP + 处理完再 XACK 保证），不同成员之间并行；每次消费都会刷新 `member:last_inbound:{wa_id}`。
 
-`worker.outbound.OutboundClient` 封装 `pywa_async.WhatsApp`，把发送结果分类为 sent/failed_transient/failed_permanent/failed_unknown（依据 pywa 异常的 `is_transient`），映射到 `message_delivery.status`（仅 sent/failed，粒度按 §3.3）后由 `worker.delivery.record_delivery()` 写库。`worker.tasks.echo_handler` 是 M0 冒烟专用任务（收文本回文本），不产生 communication_event/message_delivery——真实业务流水线从 E2 起才落表；`echo_handler` 同样受限于没有真实 Meta 账号，只能用 mock 客户端验证逻辑，无法验证与 Meta 测试号的真实收发。
+`worker.outbound.OutboundClient` 封装 `pywa_async.WhatsApp`，把发送结果分类为 sent/failed_transient/failed_permanent/failed_unknown（依据 pywa 异常的 `is_transient`），映射到 `message_delivery.status`（仅 sent/failed，粒度按 §3.3）后由 `worker.delivery.record_delivery()` 写库。`worker.handlers.dispatch` 是分发器实际调用的 handler：每条出队消息先查 `member.status`——`invited`（种子脚本/控制台预先建号但还未联系过）触发 `worker.handlers.binding.bind_member_and_record_consent()`（status→active + audit_log 同意留痕，事务内完成，之后才发送同意确认文案）；`active` 走 `worker.handlers.echo.echo_handler`（M0 冒烟专用，收文本回文本，不产生 communication_event/message_delivery——真实业务流水线从 E2 起才落表）。二者同样受限于没有真实 Meta 账号，只能用 mock 客户端验证逻辑，无法验证与 Meta 测试号的真实收发。
+
+## 种子脚本（`infra/scripts/seed.py`）
+
+```bash
+uv run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id 6598765432
+```
+
+创建一个 household_space + 雇主/雇员两个 member（`status=invited`）+ 一个 active 的 employment_episode。两个 wa_id 中任一方发出的第一条消息都会触发上面的绑定流程。
 
 ## 关键约定
 

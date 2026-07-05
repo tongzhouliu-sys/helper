@@ -50,4 +50,5 @@ testpaths = [
   "packages/schemas/tests",
   "packages/prompts/tests",
   "infra/alembic/tests",
+  "infra/scripts/tests",
 ]
