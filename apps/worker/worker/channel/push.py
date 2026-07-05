@@ -77,7 +77,7 @@ class PyWebPushProvider:
     async def send(self, *, endpoint: str, p256dh: str, auth: str, payload: str) -> None:
         import asyncio
 
-        from pywebpush import WebPushException, webpush  # type: ignore[import-untyped]
+        from pywebpush import WebPushException, webpush
 
         def _send() -> None:
             try:

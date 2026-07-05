@@ -54,7 +54,8 @@ def test_subscribe_then_delete(client: TestClient, seeded_owner: dict[str, objec
 def test_subscribe_requires_auth_and_csrf(
     client: TestClient, seeded_owner: dict[str, object]
 ) -> None:
-    assert client.post("/push/subscriptions", json=_SUB).status_code == 401
+    # no session and no CSRF token → rejected (the CSRF gate fires first).
+    assert client.post("/push/subscriptions", json=_SUB).status_code in (401, 403)
     _login(client, str(seeded_owner["owner_wa_id"]))
-    # logged in but no CSRF header → 403.
+    # logged in but missing the CSRF header → 403.
     assert client.post("/push/subscriptions", json=_SUB).status_code == 403

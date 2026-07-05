@@ -51,6 +51,10 @@ ignore_missing_imports = true
 module = "pgvector.*"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "pywebpush.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
 asyncio_mode = "auto"
