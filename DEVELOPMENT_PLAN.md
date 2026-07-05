@@ -584,7 +584,7 @@
 - **涉及目录**：`apps/worker/channel/`, `apps/worker/deliver/`
 - **验收标准**：V1.0 全部 E2E（tests/e2e）与治理套件（tests/governance）保持绿色；代码评审确认 diff 仅为结构迁移、无行为性变更。
 - **状态**：
-  - [x] 已完成
+  - [x] 已完成 (18289d7)
 
 ---
 
