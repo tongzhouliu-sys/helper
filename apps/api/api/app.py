@@ -15,6 +15,7 @@ from api.middleware import TraceIdMiddleware
 from api.realtime.router import router as realtime_router
 from api.routers.audit import router as audit_router
 from api.routers.auth import router as auth_router
+from api.routers.comm.media import router as comm_media_router
 from api.routers.episodes import router as episodes_router
 from api.routers.exports import router as exports_router
 from api.routers.fkb import router as fkb_router
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(summaries_router)
     app.include_router(audit_router)
     app.include_router(realtime_router)
+    app.include_router(comm_media_router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

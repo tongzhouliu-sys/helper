@@ -15,6 +15,21 @@ from worker.speech.provider import ASR_CONFIDENCE_THRESHOLD, AsrResult, SpeechPr
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_ASR_MODEL = "whisper-1"
 
+#: OpenAI/Whisper picks the decoder partly from the upload filename's
+#: extension, so the container mime must map to a matching name. Browser
+#: MediaRecorder emits audio/webm (opus); WhatsApp voice notes are audio/ogg.
+_MIME_TO_FILENAME = {
+    "audio/ogg": "voice.ogg",
+    "audio/webm": "voice.webm",
+    "audio/mpeg": "voice.mp3",
+    "audio/mp4": "voice.mp4",
+    "audio/wav": "voice.wav",
+}
+
+
+def _filename_for_mime(mime_type: str) -> str:
+    return _MIME_TO_FILENAME.get(mime_type, "voice.ogg")
+
 
 def _confidence_from_segments(segments: list) -> float:  # type: ignore[type-arg]
     """Whisper's API has no single confidence scalar; avg_logprob per
@@ -38,8 +53,10 @@ class WhisperSpeechProvider(SpeechProvider):
         self._client = AsyncOpenAI(base_url=api_base, api_key=api_key, timeout=timeout)
         self._model = model
 
-    async def _transcribe(self, audio_bytes: bytes, *, language: str | None) -> AsrResult:
-        file = ("voice.ogg", audio_bytes, "audio/ogg")
+    async def _transcribe(
+        self, audio_bytes: bytes, *, language: str | None, mime_type: str = "audio/ogg"
+    ) -> AsrResult:
+        file = (_filename_for_mime(mime_type), audio_bytes, mime_type)
         if language is not None:
             response = await self._client.audio.transcriptions.create(
                 file=file, model=self._model, response_format="verbose_json", language=language
@@ -54,10 +71,12 @@ class WhisperSpeechProvider(SpeechProvider):
             detected_language=response.language,
         )
 
-    async def asr(self, audio_bytes: bytes, *, language_hint: str | None) -> AsrResult:
-        result = await self._transcribe(audio_bytes, language=language_hint)
+    async def asr(
+        self, audio_bytes: bytes, *, language_hint: str | None, mime_type: str = "audio/ogg"
+    ) -> AsrResult:
+        result = await self._transcribe(audio_bytes, language=language_hint, mime_type=mime_type)
         if result.confidence < ASR_CONFIDENCE_THRESHOLD and language_hint is not None:
-            result = await self._transcribe(audio_bytes, language=None)
+            result = await self._transcribe(audio_bytes, language=None, mime_type=mime_type)
         return result
 
     async def tts(self, text: str, *, language: str) -> bytes:

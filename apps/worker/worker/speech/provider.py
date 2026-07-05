@@ -23,6 +23,11 @@ class AsrResult:
 
 
 class SpeechProvider(Protocol):
-    async def asr(self, audio_bytes: bytes, *, language_hint: str | None) -> AsrResult: ...
+    async def asr(
+        self, audio_bytes: bytes, *, language_hint: str | None, mime_type: str = "audio/ogg"
+    ) -> AsrResult:
+        """`mime_type` labels the input container (WhatsApp voice notes are
+        audio/ogg; browser MediaRecorder is audio/webm, E7-T07)."""
+        ...
 
     async def tts(self, text: str, *, language: str) -> bytes: ...

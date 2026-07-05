@@ -43,7 +43,9 @@ class AzureSpeechProvider(SpeechProvider):
         self._subscription_key = subscription_key
         self._client = httpx.AsyncClient(timeout=timeout)
 
-    async def asr(self, audio_bytes: bytes, *, language_hint: str | None) -> AsrResult:
+    async def asr(
+        self, audio_bytes: bytes, *, language_hint: str | None, mime_type: str = "audio/ogg"
+    ) -> AsrResult:
         raise NotImplementedError("Azure is TTS-only here; ASR is Whisper's job (E3-T01)")
 
     async def tts(self, text: str, *, language: str) -> bytes:
