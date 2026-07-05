@@ -495,7 +495,7 @@
 - **涉及目录**：`packages/prompts/evals/`, `.github/workflows/`
 - **验收标准**：基线报告生成；构造一次降质 prompt 变更，CI 被评测门阻断。
 - **状态**：
-  - [x] 已完成
+  - [x] 已完成 (bdc3abf)
 
 ---
 
