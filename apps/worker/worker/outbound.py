@@ -3,10 +3,12 @@ callers depend on OutboundClient, never on pywa directly, so the SDK can
 be swapped without touching business code.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
 from pywa.errors import WhatsAppError
+from pywa.types import Button, SentMessage
 from pywa_async import WhatsApp
 
 
@@ -27,6 +29,9 @@ _DB_STATUS = {
     DeliveryOutcome.FAILED_UNKNOWN: "failed",
 }
 
+#: WhatsApp's interactive reply buttons cap out at 3 (§4.3).
+MAX_REPLY_BUTTONS = 3
+
 
 @dataclass(frozen=True)
 class SendResult:
@@ -45,8 +50,23 @@ class OutboundClient:
         self._client = client
 
     async def send_text(self, to_wa_id: str, text: str) -> SendResult:
+        return await self._send(lambda: self._client.send_message(to=to_wa_id, text=text))
+
+    async def send_buttons(
+        self, to_wa_id: str, text: str, buttons: list[tuple[str, str]]
+    ) -> SendResult:
+        """buttons: (callback_data, title) pairs, at most MAX_REPLY_BUTTONS."""
+        if not 1 <= len(buttons) <= MAX_REPLY_BUTTONS:
+            raise ValueError(f"buttons must have 1-{MAX_REPLY_BUTTONS} entries, got {len(buttons)}")
+
+        pywa_buttons = [Button(title=title, callback_data=data) for data, title in buttons]
+        return await self._send(
+            lambda: self._client.send_message(to=to_wa_id, text=text, buttons=pywa_buttons)
+        )
+
+    async def _send(self, send_call: Callable[[], Awaitable[SentMessage]]) -> SendResult:
         try:
-            sent = await self._client.send_message(to=to_wa_id, text=text)
+            sent = await send_call()
         except WhatsAppError as exc:
             if exc.is_transient is True:
                 outcome = DeliveryOutcome.FAILED_TRANSIENT

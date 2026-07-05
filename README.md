@@ -131,6 +131,13 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 
 **开发过程中修的一个真实 bug**：`packages/prompts` 的 U1/U2 模板里嵌入了 JSON Schema 示例（含字面 `{` `}`），而代码原先用 `str.format()` 填充 `{speaker_role}` 等占位符——两者冲突导致 `KeyError`；改用 `string.Template`（`${speaker_role}` 语法，`$` 不与 JSON 花括号冲突）修复，四个模板文件与两处调用代码（`intent.py`/`draft.py`）同步更新。
 
+## 草稿下发与修改循环（`apps/worker/worker/orchestrator/delivery.py`）
+
+- `send_draft_for_confirmation()`：把草稿（或降级提示文案）以会话窗内 free-form 全文 + `发送/修改/取消` 三个 reply buttons 回发起人（`worker.outbound.OutboundClient.send_buttons()`，新增于本任务，`§4.3`「上限 3 个，恰好占满」）。
+- `modify_draft()`：「修改」分支——把新输入追加到 `DraftStore` 里已有的 `raw_inputs` 列表，合并文本重新走 `assemble_context()` + `generate_draft()`（E2-T04/T05），结果连同更新后的 `raw_inputs` 一并存回草稿域。
+- `send_draft_conflict_prompt()`：真正下发 E2-T03 的 `build_draft_conflict_prompt()` 载荷（补充到当前草稿 / 另起新事项两个按钮）。
+- `apps/worker/tests/orchestrator/test_delivery.py::test_generate_modify_redeliver_flow` 是本任务验收标准本身：桩环境（mock pywa 客户端 + mock LLM 客户端 + fakeredis 草稿域）走通 生成 → 下发 → 修改 → 二次下发 全流程。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
