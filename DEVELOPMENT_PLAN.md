@@ -506,7 +506,7 @@
 - **涉及目录**：`tests/governance/`, `infra/scripts/`, `.github/workflows/`
 - **验收标准**：套件全绿；构造一条含违禁列名的迁移，CI 被 G1 检查阻断。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 

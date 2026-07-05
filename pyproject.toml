@@ -62,4 +62,5 @@ testpaths = [
   "infra/alembic/tests",
   "infra/scripts/tests",
   "tests/e2e",
+  "tests/governance",
 ]
