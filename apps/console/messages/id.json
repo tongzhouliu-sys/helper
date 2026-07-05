@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "workbench": "Ruang kerja",
+    "inbox": "Kotak masuk",
+    "admin": "Admin"
+  },
+  "workbench": {
+    "title": "Ruang komunikasi",
+    "compose": "Tulis",
+    "timeline": "Linimasa",
+    "todo": "Tugas",
+    "summaries": "Ringkasan"
+  },
+  "helper": {
+    "inbox": "Kotak masuk",
+    "record": "Rekam",
+    "tasks": "Konfirmasi",
+    "standards": "Standar keluarga saya",
+    "records": "Catatan saya",
+    "settings": "Pengaturan"
+  },
+  "access": {
+    "denied": "Akun ini tidak memiliki akses Web"
+  }
+}

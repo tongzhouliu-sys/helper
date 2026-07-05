@@ -12,14 +12,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import en from "@/messages/en.json";
+import id from "@/messages/id.json";
+import tl from "@/messages/tl.json";
 import zh from "@/messages/zh.json";
 
-export const LOCALES = ["zh", "en"] as const;
+export const LOCALES = ["zh", "en", "tl", "id"] as const;
 export type Locale = (typeof LOCALES)[number];
 const DEFAULT_LOCALE: Locale = "zh";
 const STORAGE_KEY = "ui_locale";
 
-const MESSAGES = { zh, en } as const;
+const MESSAGES = { zh, en, tl, id } as const;
 
 const LocaleContext = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({
   locale: DEFAULT_LOCALE,
@@ -35,7 +37,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "zh" || stored === "en") setLocaleState(stored);
+    if (stored && (LOCALES as readonly string[]).includes(stored)) setLocaleState(stored as Locale);
   }, []);
 
   const setLocale = useCallback((next: Locale) => {

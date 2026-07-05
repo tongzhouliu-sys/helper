@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "workbench": "Lugar ng trabaho",
+    "inbox": "Inbox",
+    "admin": "Admin"
+  },
+  "workbench": {
+    "title": "Lugar ng komunikasyon",
+    "compose": "Bumuo",
+    "timeline": "Timeline",
+    "todo": "Gagawin",
+    "summaries": "Mga buod"
+  },
+  "helper": {
+    "inbox": "Inbox",
+    "record": "Mag-record",
+    "tasks": "Kumpirmahin",
+    "standards": "Mga pamantayan ng pamilya ko",
+    "records": "Mga tala ko",
+    "settings": "Mga setting"
+  },
+  "access": {
+    "denied": "Walang Web access ang account na ito"
+  }
+}

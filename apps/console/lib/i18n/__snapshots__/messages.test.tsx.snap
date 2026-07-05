@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`four-language UI messages > renders a sample across all four languages (snapshot) 1`] = `
+[
+  "zh: 我的家庭标准",
+  "en: My family standards",
+  "tl: Mga pamantayan ng pamilya ko",
+  "id: Standar keluarga saya",
+]
+`;
