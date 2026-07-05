@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`employee PWA shell > navigation has exactly six items in a mobile-first layout (snapshot) 1`] = `
+<nav
+  aria-label="导航"
+  data-testid="helper-nav"
+  style="position: fixed; bottom: 0px; left: 0px; right: 0px; max-width: 480px; margin: 0px auto; display: flex; justify-content: space-around; border-top: 1px solid rgb(238, 238, 238); background: rgb(255, 255, 255); padding: 8px 0px;"
+>
+  <a
+    href="/inbox"
+    style="font-size: 12px;"
+  >
+    收件箱
+  </a>
+  <a
+    href="/record"
+    style="font-size: 12px;"
+  >
+    录音撰写
+  </a>
+  <a
+    href="/tasks"
+    style="font-size: 12px;"
+  >
+    待确认
+  </a>
+  <a
+    href="/standards"
+    style="font-size: 12px;"
+  >
+    我的家庭标准
+  </a>
+  <a
+    href="/records"
+    style="font-size: 12px;"
+  >
+    我的记录
+  </a>
+  <a
+    href="/settings"
+    style="font-size: 12px;"
+  >
+    设置
+  </a>
+</nav>
+`;
