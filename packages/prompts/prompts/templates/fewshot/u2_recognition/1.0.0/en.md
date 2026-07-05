@@ -22,20 +22,20 @@ Output:
 }
 ```
 
-### Example 2
+### Example 2 (F2: helper-initiated)
 
-Input: Owner shorthand (en): "thanks for staying late yesterday to help with the kids' dinner, know it wasn't planned"; no matching entry retrieved; recipient language id.
+Input: Helper shorthand (en, ASR-transcribed and self-confirmed): "want to say thank you for the birthday cake you got me yesterday, really meant a lot"; no matching entry retrieved; recipient language zh.
 
 Output:
 
 ```json
 {
-  "draft_id": "d_e535",
+  "draft_id": "d_g791",
   "event_type": "recognition",
   "source_lang": "en",
-  "target_lang": "id",
-  "source_text": "Hi Siti, thank you for staying a bit later yesterday to help with the kids' dinner — I know it wasn't planned, really appreciate it.",
-  "target_text": "Hai Siti, terima kasih sudah pulang agak telat kemarin untuk bantu makan malam anak-anak—saya tahu itu di luar rencana, sangat dihargai.",
+  "target_lang": "zh",
+  "source_text": "Just wanted to say thank you for the birthday cake yesterday — it really meant a lot to me.",
+  "target_text": "想跟您说声谢谢，昨天特意为我准备的生日蛋糕，真的让我很感动。",
   "referenced_entries": [],
   "level": null,
   "confirm_strength": "read_receipt",

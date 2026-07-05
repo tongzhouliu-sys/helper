@@ -22,20 +22,20 @@ Output:
 }
 ```
 
-### Example 2
+### Example 2（F2：雇员发起）
 
-Input: 雇主速记（zh）："昨天临时加的接送任务处理得很好，谢谢配合"；未检索到相关条目；接收方语言 en。
+Input: 雇员速记（zh，由 ASR 转写后本人确认）："想说一下，谢谢您昨天特意为我准备的生日蛋糕，很感动"；未检索到相关条目；接收方语言 en。
 
 Output:
 
 ```json
 {
-  "draft_id": "d_b256",
+  "draft_id": "d_g791",
   "event_type": "recognition",
   "source_lang": "zh",
   "target_lang": "en",
-  "source_text": "Maria，昨天临时请你帮忙接送孩子，你安排得很顺利，谢谢配合。",
-  "target_text": "Maria, thank you for handling the last-minute pickup request yesterday so smoothly — really appreciate it.",
+  "source_text": "想跟您说声谢谢，昨天特意为我准备的生日蛋糕，真的让我很感动。",
+  "target_text": "Just wanted to say thank you for the birthday cake yesterday — it really meant a lot to me.",
   "referenced_entries": [],
   "level": null,
   "confirm_strength": "read_receipt",

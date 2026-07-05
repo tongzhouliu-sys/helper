@@ -22,23 +22,23 @@ Output:
 }
 ```
 
-### Example 2
+### Example 2 (F2: helper-initiated)
 
-Input: Owner shorthand (en): "need laundry done a day earlier this week, guests arriving Friday"; no matching entry retrieved; recipient language id.
+Input: Helper shorthand (en, ASR-transcribed and self-confirmed): "baby formula is almost out, only enough for two more days, need you to arrange buying more"; no matching entry retrieved; recipient language zh.
 
 Output:
 
 ```json
 {
-  "draft_id": "d_6c44",
+  "draft_id": "d_3f68",
   "event_type": "issue_request",
   "source_lang": "en",
-  "target_lang": "id",
-  "source_text": "Hi Siti, could we move laundry day one day earlier this week? We have guests arriving Friday. Thank you!",
-  "target_text": "Hai Siti, boleh tidak jadwal cuci baju minggu ini dimajukan satu hari? Ada tamu datang hari Jumat. Terima kasih!",
+  "target_lang": "zh",
+  "source_text": "Hi, just a heads up — the baby formula is almost finished, only enough for about two more days. Could you arrange to buy more soon?",
+  "target_text": "您好，提醒一下，宝宝的奶粉快用完了，大概只够再用两天，麻烦您尽快安排购买，谢谢。",
   "referenced_entries": [],
   "level": null,
-  "confirm_strength": "read_receipt",
+  "confirm_strength": "option",
   "tone_flags": [],
   "reused_frozen_translation": false
 }

@@ -22,23 +22,23 @@ Output:
 }
 ```
 
-### Example 2
+### Example 2（F2：雇员发起）
 
-Input: 雇主速记（zh）："明天多打包一份晚餐，女儿朋友要来"；未检索到相关条目；接收方语言 en。
+Input: 雇员速记（zh，由 ASR 转写后本人确认）："宝宝奶粉快用完了，只够两天，需要您安排购买"；未检索到相关条目；接收方语言 en。
 
 Output:
 
 ```json
 {
-  "draft_id": "d_7a31",
+  "draft_id": "d_3f68",
   "event_type": "issue_request",
   "source_lang": "zh",
   "target_lang": "en",
-  "source_text": "Maria，明天麻烦多准备一份晚餐打包，我女儿的朋友会来吃饭，谢谢。",
-  "target_text": "Maria, could you pack one extra dinner portion tomorrow? My daughter's friend will be joining for dinner, thank you.",
+  "source_text": "跟您说一下，宝宝的奶粉快用完了，大概只够再用两天，麻烦您尽快安排购买，谢谢。",
+  "target_text": "Just a heads up — the baby formula is almost finished, only enough for about two more days. Could you arrange to buy more soon?",
   "referenced_entries": [],
   "level": null,
-  "confirm_strength": "read_receipt",
+  "confirm_strength": "option",
   "tone_flags": [],
   "reused_frozen_translation": false
 }
