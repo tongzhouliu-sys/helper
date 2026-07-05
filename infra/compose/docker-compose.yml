@@ -8,6 +8,12 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-household}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-household}
       POSTGRES_DB: ${POSTGRES_DB:-household}
+      # Explicit UTF-8-aware locale: pg_trgm's word-boundary detection (used
+      # by the §5.3 retrieval fallback) depends on libc ctype classifying
+      # characters as "word" characters, which the C/POSIX locale does not
+      # do for CJK text — trigram extraction on canonical_text would
+      # silently produce empty sets under the default/"C" locale.
+      POSTGRES_INITDB_ARGS: "--locale=en_US.UTF-8"
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:

@@ -57,6 +57,17 @@ def test_upgrade_head_creates_all_entities_and_pgvector_index(
         assert "hnsw" in index_def.lower()
         assert "vector_cosine_ops" in index_def.lower()
 
+        cur.execute("SELECT extname FROM pg_extension WHERE extname = 'pg_trgm'")
+        assert cur.fetchone() is not None
+
+        cur.execute(
+            "SELECT indexdef FROM pg_indexes "
+            "WHERE tablename = 'fkb_entry' AND indexname = 'idx_fkb_entry_canonical_text_trgm'"
+        )
+        trgm_row = cur.fetchone()
+        assert trgm_row is not None
+        assert "gin" in trgm_row[0].lower()
+
 
 def test_downgrade_base_removes_everything_then_upgrade_head_recreates(
     alembic_config: Config, db_url: str, db_connection: psycopg.Connection

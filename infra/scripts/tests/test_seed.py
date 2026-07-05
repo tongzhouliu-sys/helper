@@ -101,3 +101,40 @@ async def test_seed_creates_space_invited_members_and_active_episode(
         ).one()
         assert episode_row.status == "active"
         assert episode_row.helper_member_id == ids["helper_id"]
+
+        entry_row = (
+            await conn.execute(
+                text("SELECT canonical_text, level, layer, status FROM fkb_entry WHERE id = :id"),
+                {"id": ids["fkb_entry_id"]},
+            )
+        ).one()
+        assert "厨房" in entry_row.canonical_text
+        assert entry_row.level == "hard_standard"
+        assert entry_row.layer == "l2_standard"
+        assert entry_row.status == "published"
+
+        embedding_row = (
+            await conn.execute(
+                text("SELECT space_id FROM fkb_embedding WHERE entry_id = :id"),
+                {"id": ids["fkb_entry_id"]},
+            )
+        ).one()
+        assert embedding_row.space_id == ids["space_id"]
+
+        translation_row = (
+            await conn.execute(
+                text("SELECT lang, state FROM fkb_translation WHERE entry_id = :id"),
+                {"id": ids["fkb_entry_id"]},
+            )
+        ).one()
+        assert translation_row.lang == "en"
+        assert translation_row.state == "machine_draft"
+
+        consensus_row = (
+            await conn.execute(
+                text("SELECT state, helper_member_id FROM consensus_state WHERE entry_id = :id"),
+                {"id": ids["fkb_entry_id"]},
+            )
+        ).one()
+        assert consensus_row.state == "informed"
+        assert consensus_row.helper_member_id == ids["helper_id"]

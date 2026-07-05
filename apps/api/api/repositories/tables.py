@@ -6,6 +6,7 @@ here match the migration; if the two drift, integration tests against a
 real migrated database (apps/api/tests/repositories/) will surface it.
 """
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     TIMESTAMP,
     Column,
@@ -92,6 +93,35 @@ fkb_entry = Table(
     Column("version", Integer, nullable=False),
     Column("parent_id", UUID(as_uuid=True), ForeignKey("fkb_entry.id")),
     Column("status", Text, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+fkb_embedding = Table(
+    "fkb_embedding",
+    metadata,
+    Column(
+        "entry_id",
+        UUID(as_uuid=True),
+        ForeignKey("fkb_entry.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
+    Column("embedding", Vector(1024), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+fkb_translation = Table(
+    "fkb_translation",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("entry_id", UUID(as_uuid=True), ForeignKey("fkb_entry.id"), nullable=False),
+    Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
+    Column("lang", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("frozen_by_event_id", UUID(as_uuid=True), ForeignKey("communication_event.id")),
+    Column("version", Integer, nullable=False),
     Column("created_at", TIMESTAMP(timezone=True), nullable=False),
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )

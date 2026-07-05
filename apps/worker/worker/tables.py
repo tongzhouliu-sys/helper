@@ -8,7 +8,8 @@ tables; infra/alembic/versions/0001_* remains the actual schema source of
 truth.
 """
 
-from sqlalchemy import TIMESTAMP, Column, MetaData, Table, Text
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import ARRAY, TIMESTAMP, Column, Date, Integer, MetaData, Table, Text
 from sqlalchemy.dialects.postgresql import UUID
 
 metadata = MetaData()
@@ -50,4 +51,90 @@ audit_log = Table(
     Column("action", Text, nullable=False),
     Column("object_ref", Text, nullable=False),
     Column("ts", TIMESTAMP(timezone=True), nullable=False),
+)
+
+employment_episode = Table(
+    "employment_episode",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("helper_member_id", UUID(as_uuid=True), nullable=False),
+    Column("start_date", Date, nullable=False),
+    Column("end_date", Date),
+    Column("status", Text, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+communication_event = Table(
+    "communication_event",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("episode_id", UUID(as_uuid=True), nullable=False),
+    Column("thread_id", UUID(as_uuid=True), nullable=False),
+    Column("event_type", Text, nullable=False),
+    Column("initiator_id", UUID(as_uuid=True), nullable=False),
+    Column("visibility", Text, nullable=False),
+    Column("level", Text),
+    Column("related_entries", ARRAY(UUID(as_uuid=True)), nullable=False),
+    Column("state", Text, nullable=False),
+    Column("delivered_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+fkb_entry = Table(
+    "fkb_entry",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("layer", Text, nullable=False),
+    Column("level", Text, nullable=False),
+    Column("canonical_text", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("parent_id", UUID(as_uuid=True)),
+    Column("status", Text, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+fkb_embedding = Table(
+    "fkb_embedding",
+    metadata,
+    Column("entry_id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("embedding", Vector(1024), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+fkb_translation = Table(
+    "fkb_translation",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("entry_id", UUID(as_uuid=True), nullable=False),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("lang", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("frozen_by_event_id", UUID(as_uuid=True)),
+    Column("version", Integer, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+consensus_state = Table(
+    "consensus_state",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("entry_id", UUID(as_uuid=True), nullable=False),
+    Column("helper_member_id", UUID(as_uuid=True), nullable=False),
+    Column("episode_id", UUID(as_uuid=True), nullable=False),
+    Column("state", Text, nullable=False),
+    Column("confirmed_at", TIMESTAMP(timezone=True)),
+    Column("method", Text),
+    Column("evidence_event_id", UUID(as_uuid=True)),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )

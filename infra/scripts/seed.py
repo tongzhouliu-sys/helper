@@ -17,13 +17,48 @@ in importing the app package it's provisioning for.
 
 import argparse
 import asyncio
+import hashlib
 import os
+import random
 import uuid
 from datetime import date
 
-from api.repositories.tables import employment_episode, household_space, member
-from schemas.enums import EpisodeStatus, MemberRole, MemberStatus
+from api.repositories.tables import (
+    consensus_state,
+    employment_episode,
+    fkb_embedding,
+    fkb_entry,
+    fkb_translation,
+    household_space,
+    member,
+)
+from schemas.enums import (
+    ConsensusState,
+    EpisodeStatus,
+    FkbEntrySource,
+    FkbEntryStatus,
+    FkbLayer,
+    Level,
+    MemberRole,
+    MemberStatus,
+    TranslationState,
+)
 from sqlalchemy.ext.asyncio import create_async_engine
+
+EMBEDDING_DIM = 1024
+
+
+def _placeholder_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
+    """Deterministic stand-in for a real bge-m3 embedding call — there is no
+    live embedding provider configured in this environment yet (E2-T01's
+    EMBED_BASE/EMBED_API_KEY are placeholders). Same input text always
+    produces the same vector, which is enough to exercise the pgvector
+    retrieval SQL itself; it carries no real semantic meaning and must be
+    replaced once a real embed() call is wired to a live provider.
+    """
+    digest_seed = int(hashlib.sha256(text.encode("utf-8")).hexdigest(), 16) % (2**32)
+    rng = random.Random(digest_seed)
+    return [rng.uniform(-1.0, 1.0) for _ in range(dim)]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -98,6 +133,51 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                     status=EpisodeStatus.ACTIVE.value,
                 )
             )
+
+            entry_id = uuid.uuid4()
+            canonical_text = "厨房台面每日擦拭一次"
+            translated_text = "Wipe the kitchen counter once a day."
+            await conn.execute(
+                fkb_entry.insert().values(
+                    id=entry_id,
+                    space_id=space_id,
+                    layer=FkbLayer.L2_STANDARD.value,
+                    level=Level.HARD_STANDARD.value,
+                    canonical_text=canonical_text,
+                    reason="防止油渍堆积，影响退租验收",
+                    source=FkbEntrySource.DOCUMENT_IMPORT.value,
+                    version=1,
+                    status=FkbEntryStatus.PUBLISHED.value,
+                )
+            )
+            await conn.execute(
+                fkb_embedding.insert().values(
+                    entry_id=entry_id,
+                    space_id=space_id,
+                    embedding=_placeholder_embedding(canonical_text),
+                )
+            )
+            await conn.execute(
+                fkb_translation.insert().values(
+                    id=uuid.uuid4(),
+                    entry_id=entry_id,
+                    space_id=space_id,
+                    lang=args.helper_language,
+                    text=translated_text,
+                    state=TranslationState.MACHINE_DRAFT.value,
+                    version=1,
+                )
+            )
+            await conn.execute(
+                consensus_state.insert().values(
+                    id=uuid.uuid4(),
+                    space_id=space_id,
+                    entry_id=entry_id,
+                    helper_member_id=helper_id,
+                    episode_id=episode_id,
+                    state=ConsensusState.INFORMED.value,
+                )
+            )
     finally:
         await engine.dispose()
 
@@ -106,6 +186,7 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
         "owner_id": owner_id,
         "helper_id": helper_id,
         "episode_id": episode_id,
+        "fkb_entry_id": entry_id,
     }
 
 

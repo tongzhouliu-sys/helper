@@ -11,11 +11,14 @@ dependencies = [
   "redis>=5.2",
   "pydantic-settings>=2.6",
   "openai>=1.54",
+  "pgvector>=0.3.6",
   "household-schemas",
+  "household-prompts",
 ]
 
 [tool.uv.sources]
 household-schemas = { workspace = true }
+household-prompts = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

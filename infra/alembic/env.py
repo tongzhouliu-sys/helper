@@ -10,8 +10,17 @@ config = context.config
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
+#
+# disable_existing_loggers=False: fileConfig()'s default (True) disables
+# every logger that already exists but isn't declared in alembic.ini's own
+# [loggers] section. That's harmless when `alembic` runs as its own CLI
+# process, but this env.py is also invoked in-process via
+# alembic.command.upgrade() (integration tests, infra/scripts/seed.py) —
+# with the default, the *first* such call permanently silences every
+# other logger already created in that process (e.g. worker.llm.client),
+# since a disabled logger stays disabled for the life of the process.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # DATABASE_URL (see .env.example) always wins over alembic.ini's placeholder.
 database_url = os.environ.get("DATABASE_URL")

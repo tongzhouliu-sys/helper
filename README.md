@@ -117,6 +117,14 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 - `SessionStateMachine`（`state/session.py`）：每成员一个状态机，落在 Redis 主库 `state:{member_id}`，TTL 72h。`IDLE → DRAFT_PENDING(draft_id)`（`begin_draft`）、`IDLE → CONFIRM_PENDING(task_id)`（`begin_confirm`）、`→ IDLE`（`resolve_to_idle`，直接删 key）。同一成员在 DRAFT_PENDING/CONFIRM_PENDING 期间再次 `begin_draft` 会抛 `DraftConflict`（状态不变），调用方据此下发 `build_draft_conflict_prompt()` 生成的「补充到当前草稿 / 另起新事项」按钮。
 - `cancel_draft()` 把「删草稿」与「状态复位」合成一个原子调用，是 G4「取消无痕」用例的前置能力。
 
+## U1 语境组装与检索（`apps/worker/worker/orchestrator/`）
+
+- `orchestrator/intent.py`：意图归一（gen-light + `packages/prompts` 的 `u1_intent_normalization` 模板），非规范语言/速记 → 规范语言检索句；真正歧义时返回 `AMBIGUOUS:` 标记 + 追问文本，不猜（产品规则）。
+- `orchestrator/retrieval.py`：`retrieve_entries()` 先走 pgvector top-8（`retrieve_by_vector`，恒带 `space_id` 过滤），拿不到结果再走 pg_trgm 兜底（`retrieve_by_trigram`）。**重要限制**：pg_trgm 的分词依赖 libc ctype，在 `C`/`POSIX` locale 下会把中文整句判定为"无单词字符"，直接导致中文 trigram 抽取结果为空——`docker-compose.yml` 的 postgres 服务已显式设置 `POSTGRES_INITDB_ARGS: "--locale=en_US.UTF-8"` 修正此问题（本任务开发过程中在本机 scratch 库上真实复现过这个 bug）。中文短查询（如"厨房"）与长文本的 trigram 相似度天然偏低（无分词边界），因此兜底路径用显式低阈值排序而非 `%` 运算符的默认 0.3 阈值。
+- `orchestrator/context.py`：`assemble_context()` 把意图归一 + 检索结果 + 同线程历史事件 + 语言配置合成一个上下文对象；`render_space_context()` 渲染为 `packages/prompts` 装配层②所需的文本。
+- `infra/scripts/seed.py` 现在额外写入一条示例 FKB 条目（厨房台面标准）+ 占位 embedding（`_placeholder_embedding()`，确定性哈希生成，没有真实 embedding 供应商前的替身，标注了不能带真实语义）+ machine_draft 译文 + 在职雇员的 `consensus_state=informed` 行。
+- **已知限制**：没有真实 embedding 供应商（同 E2-T01），向量检索测试用种子脚本自己生成的占位 embedding 验证 SQL 机制本身（排序、space_id 过滤），不代表真实语义质量；`厨房` 检索命中种子条目的验收标准是通过 pg_trgm 路径用真实中文文本相似度验证的，未使用任何 mock。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
