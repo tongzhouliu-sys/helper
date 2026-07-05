@@ -81,6 +81,12 @@ export interface TaskView {
 
 export type ProposalDecision = "accept" | "revise" | "ignore";
 
+export interface PushSubscriptionBody {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  ua?: string;
+}
+
 export interface ConsensusItem {
   entry_id: string;
   canonical_text: string;
@@ -102,6 +108,8 @@ export interface CommApi {
   markRead(eventId: string): Promise<void>;
   getMyConsensus(): Promise<ConsensusItem[]>;
   requestMyExport(): Promise<{ status: string }>;
+  createPushSubscription(body: PushSubscriptionBody): Promise<{ id: string }>;
+  deletePushSubscription(id: string): Promise<void>;
   createTextDraft(text: string, eventType: EventType): Promise<{ draft_id: string }>;
   createVoiceDraft(mediaRef: string): Promise<{ draft_id: string }>;
   voiceUploadUrl(): Promise<PresignedUpload>;
@@ -131,6 +139,10 @@ export const commApi: CommApi = {
   markRead: (eventId) => commFetch(`/comm/events/${eventId}/read`, { method: "POST" }),
   getMyConsensus: () => commFetch("/me/consensus"),
   requestMyExport: () => commFetch("/me/export", { method: "POST" }),
+  createPushSubscription: (body) =>
+    commFetch("/push/subscriptions", { method: "POST", body: JSON.stringify(body) }),
+  deletePushSubscription: (id) =>
+    commFetch(`/push/subscriptions/${id}`, { method: "DELETE" }),
   createTextDraft: (text, eventType) =>
     commFetch("/comm/drafts", {
       method: "POST",

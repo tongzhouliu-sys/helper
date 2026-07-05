@@ -4,6 +4,7 @@ import { useLogout } from "@refinedev/core";
 import { useEffect, useState } from "react";
 
 import { useLocale, LOCALES, type Locale } from "@/lib/i18n";
+import { PushSettings } from "./push-settings";
 
 /** Employee settings (V1.1 §6.3): interface language, voice-playback toggle,
  * and logout. Notification permission is E8-T08. No evaluation/stats element. */
@@ -42,6 +43,7 @@ export default function HelperSettingsPage() {
           <input type="checkbox" checked={playback} onChange={togglePlayback} /> 语音播报
         </label>
       </div>
+      <PushSettings />
       <button type="button" onClick={() => logout()}>
         登出
       </button>
