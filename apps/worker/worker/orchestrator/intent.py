@@ -5,6 +5,7 @@ guesses (product doc rule: "歧义时先问发起方，不猜").
 """
 
 from dataclasses import dataclass
+from string import Template
 
 from prompts import PromptLoader
 
@@ -32,7 +33,7 @@ async def normalize_intent(
     assembled = prompt_loader.assemble(
         task_name="u1_intent_normalization", lang=source_lang, with_fewshot=False
     )
-    task_prompt = assembled.task.format(
+    task_prompt = Template(assembled.task).safe_substitute(
         speaker_role=speaker_role, source_lang=source_lang, source_text=source_text
     )
     result = await llm_client.chat(

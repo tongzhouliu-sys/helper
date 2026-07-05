@@ -125,6 +125,12 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 - `infra/scripts/seed.py` 现在额外写入一条示例 FKB 条目（厨房台面标准）+ 占位 embedding（`_placeholder_embedding()`，确定性哈希生成，没有真实 embedding 供应商前的替身，标注了不能带真实语义）+ machine_draft 译文 + 在职雇员的 `consensus_state=informed` 行。
 - **已知限制**：没有真实 embedding 供应商（同 E2-T01），向量检索测试用种子脚本自己生成的占位 embedding 验证 SQL 机制本身（排序、space_id 过滤），不代表真实语义质量；`厨房` 检索命中种子条目的验收标准是通过 pg_trgm 路径用真实中文文本相似度验证的，未使用任何 mock。
 
+## U2 草稿生成与 Guard（`apps/worker/worker/orchestrator/draft.py`）
+
+`generate_draft()`：gen-main 按事件类型选对应 U2 任务模板生成 JSON → `DraftOutput.model_validate_json()` 强校验（未知字段被 `extra="forbid"` 拒绝、正文超 800 字被 `max_length` 拒绝、非法 `event_type`/`confirm_strength` 值被枚举拒绝）→ 额外过 G3 Guard（`check_g3_compliance()`：扫描 `tone_flags` 是否含人格评价词，例如"懒""态度差""careless"——`tone_flags` 本意是描述"这句话的语气风险"给发送者本人看，不能变成对人的评价标签）。任一校验失败都重试一次，两次都失败则降级为 `MANUAL_PROMPT_FALLBACK_TEXT`（提示发送者手动输入）。`tone_flags` 全程只在返回给调用方的 `DraftOutput` 对象里，本任务不写任何库——真正的"不落库"保证在 E2-T08 的 deliver() 落表时才需要显式剥离。
+
+**开发过程中修的一个真实 bug**：`packages/prompts` 的 U1/U2 模板里嵌入了 JSON Schema 示例（含字面 `{` `}`），而代码原先用 `str.format()` 填充 `{speaker_role}` 等占位符——两者冲突导致 `KeyError`；改用 `string.Template`（`${speaker_role}` 语法，`$` 不与 JSON 花括号冲突）修复，四个模板文件与两处调用代码（`intent.py`/`draft.py`）同步更新。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
