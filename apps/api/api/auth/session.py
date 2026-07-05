@@ -45,3 +45,9 @@ async def get_session(redis_main: Redis, token: str) -> SessionData | None:
         return None
     data = json.loads(raw)
     return SessionData(member_id=data["member_id"], space_id=data["space_id"])
+
+
+async def delete_session(redis_main: Redis, token: str) -> None:
+    """Invalidate an access token immediately (logout / global revoke,
+    E7-T04). Idempotent: deleting an already-gone token is a no-op."""
+    await redis_main.delete(_session_key(token))
