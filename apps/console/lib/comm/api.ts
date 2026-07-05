@@ -81,6 +81,16 @@ export interface TaskView {
 
 export type ProposalDecision = "accept" | "revise" | "ignore";
 
+export interface ConsensusItem {
+  entry_id: string;
+  canonical_text: string;
+  reason: string;
+  level: string;
+  state: string;
+  method: string | null;
+  confirmed_at: string | null;
+}
+
 /** The comm operations the workbench UI depends on — an interface so
  * components can be tested against a stub. */
 export interface CommApi {
@@ -90,6 +100,8 @@ export interface CommApi {
   respondTask(taskId: string, responseId: string): Promise<{ status: string }>;
   respondProposal(proposalId: string, decision: ProposalDecision): Promise<void>;
   markRead(eventId: string): Promise<void>;
+  getMyConsensus(): Promise<ConsensusItem[]>;
+  requestMyExport(): Promise<{ status: string }>;
   createTextDraft(text: string, eventType: EventType): Promise<{ draft_id: string }>;
   createVoiceDraft(mediaRef: string): Promise<{ draft_id: string }>;
   voiceUploadUrl(): Promise<PresignedUpload>;
@@ -117,6 +129,8 @@ export const commApi: CommApi = {
       body: JSON.stringify({ decision }),
     }),
   markRead: (eventId) => commFetch(`/comm/events/${eventId}/read`, { method: "POST" }),
+  getMyConsensus: () => commFetch("/me/consensus"),
+  requestMyExport: () => commFetch("/me/export", { method: "POST" }),
   createTextDraft: (text, eventType) =>
     commFetch("/comm/drafts", {
       method: "POST",

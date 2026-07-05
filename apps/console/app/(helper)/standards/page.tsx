@@ -1,6 +1,20 @@
 "use client";
 
-/** Employee PWA — standards (E8-T05 shell; filled in E8-T06/T07). */
-export default function HelperPage() {
-  return <section><h1>standards</h1></section>;
+import { useEffect, useState } from "react";
+
+import { commApi, type ConsensusItem } from "@/lib/comm/api";
+import { StandardsList } from "./standards-list";
+
+/** My family standards page (E8-T07). */
+export default function HelperStandardsPage() {
+  const [items, setItems] = useState<ConsensusItem[]>([]);
+  useEffect(() => {
+    commApi.getMyConsensus().then(setItems).catch(() => undefined);
+  }, []);
+  return (
+    <section>
+      <h1>我的家庭标准</h1>
+      <StandardsList items={items} />
+    </section>
+  );
 }
