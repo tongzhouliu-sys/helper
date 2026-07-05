@@ -64,7 +64,15 @@ def fake_llm_client() -> AsyncMock:
     return client
 
 
-@pytest.mark.parametrize("filename", ["sample_house_rules.docx", "sample_house_rules.pdf"])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "sample_house_rules.docx",
+        "sample_house_rules.pdf",
+        "sample_house_rules_emoji_sections.md",
+        "sample_house_rules_trilingual.md",
+    ],
+)
 async def test_import_job_completes_with_fully_populated_drafts(
     job_store: ImportJobStore,
     fake_llm_client: AsyncMock,

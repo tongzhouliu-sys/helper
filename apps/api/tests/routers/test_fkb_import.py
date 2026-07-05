@@ -57,6 +57,29 @@ def test_upload_docx_enqueues_job_and_creates_processing_record(
     assert json.loads(stored)["status"] == "processing"
 
 
+def test_upload_markdown_enqueues_job_and_creates_processing_record(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    # The household's real documents are plain markdown; the router accepts
+    # .md the same way it does docx/pdf (worker extractor decodes it, E4-T04
+    # follow-up).
+    md_bytes = "🟢 第一章\n1. 使用炉灶时不得离开".encode()
+    response = client.post(
+        "/fkb/import",
+        files={"file": ("house_rules.md", md_bytes, "text/markdown")},
+        headers=auth_headers,
+    )
+    assert response.status_code == 202
+    body = response.json()
+    assert body["status"] == "processing"
+    assert body["filename"] == "house_rules.md"
+
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    stored = client.portal.call(redis.get, f"fkb_import_job:{body['job_id']}")
+    assert stored is not None
+    assert json.loads(stored)["status"] == "processing"
+
+
 def test_get_unknown_job_is_404(client: TestClient, auth_headers: dict[str, str]) -> None:
     response = client.get("/fkb/import/unknown-job-id", headers=auth_headers)
     assert response.status_code == 404

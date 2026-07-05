@@ -25,7 +25,10 @@ from api.domain.fkb_lifecycle import propose_entry, publish_entry
 router = APIRouter(prefix="/fkb/import", tags=["fkb-import"])
 
 _IMPORT_JOB_KEY_PREFIX = "fkb_import_job:"
-_SUPPORTED_SUFFIXES = frozenset({".docx", ".pdf"})
+#: Kept in sync with worker.importer.extractors._EXTRACTORS_BY_SUFFIX. .md
+#: was added once the household's real documents turned out to be plain
+#: markdown rather than the docx/pdf the tech plan (§5.8) assumed.
+_SUPPORTED_SUFFIXES = frozenset({".docx", ".pdf", ".md"})
 
 #: worker.importer.pipeline.IMPORT_JOB_NAME — the job worker.importer's
 #: own package registers under (apps/worker isn't this task's directory
