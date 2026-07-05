@@ -628,7 +628,7 @@
 - **涉及目录**：`apps/worker/realtime/`, `apps/api/realtime/`
 - **验收标准**：发布 → SSE 接收链路测试；断线携带 Last-Event-ID 续传补齐；非白名单类型发布被拒并告警。
 - **状态**：
-  - [x] 已完成
+  - [x] 已完成 (6ba3140)
 
 ---
 
