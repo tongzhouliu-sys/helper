@@ -52,9 +52,43 @@ export async function commFetch<T>(path: string, init: RequestInit = {}): Promis
   return (await res.json()) as T;
 }
 
+export interface ThreadSummary {
+  thread_id: string;
+  last_event_id: string;
+  last_event_type: string;
+  last_event_at: string | null;
+  state: string;
+}
+
+export interface EventView {
+  id: string;
+  thread_id: string;
+  event_type: string;
+  level: string | null;
+  state: string;
+  initiator_id: string;
+  delivered_at: string | null;
+  related_entries: string[];
+}
+
+export interface TaskView {
+  id: string;
+  strength: string;
+  payload: Record<string, unknown>;
+  entry_id: string | null;
+  event_id: string | null;
+}
+
+export type ProposalDecision = "accept" | "revise" | "ignore";
+
 /** The comm operations the workbench UI depends on — an interface so
  * components can be tested against a stub. */
 export interface CommApi {
+  listThreads(): Promise<ThreadSummary[]>;
+  listThreadEvents(threadId: string): Promise<EventView[]>;
+  listTasks(): Promise<TaskView[]>;
+  respondProposal(proposalId: string, decision: ProposalDecision): Promise<void>;
+  markRead(eventId: string): Promise<void>;
   createTextDraft(text: string, eventType: EventType): Promise<{ draft_id: string }>;
   createVoiceDraft(mediaRef: string): Promise<{ draft_id: string }>;
   voiceUploadUrl(): Promise<PresignedUpload>;
@@ -68,6 +102,15 @@ export interface CommApi {
 }
 
 export const commApi: CommApi = {
+  listThreads: () => commFetch("/comm/threads"),
+  listThreadEvents: (threadId) => commFetch(`/comm/threads/${threadId}/events`),
+  listTasks: () => commFetch("/comm/tasks"),
+  respondProposal: (proposalId, decision) =>
+    commFetch(`/comm/proposals/${proposalId}/respond`, {
+      method: "POST",
+      body: JSON.stringify({ decision }),
+    }),
+  markRead: (eventId) => commFetch(`/comm/events/${eventId}/read`, { method: "POST" }),
   createTextDraft: (text, eventType) =>
     commFetch("/comm/drafts", {
       method: "POST",
