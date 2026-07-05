@@ -54,6 +54,17 @@ jobs:
           push: true
           tags: ${{ secrets.IMAGE_REGISTRY }}/household-worker:${{ steps.meta.outputs.tag }}
 
+      - name: Build & push console
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.console
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          tags: ${{ secrets.IMAGE_REGISTRY }}/household-console:${{ steps.meta.outputs.tag }}
+
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest

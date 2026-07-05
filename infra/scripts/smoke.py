@@ -12,7 +12,7 @@ import os
 import sys
 import urllib.request
 from typing import cast
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import psycopg
 import redis
@@ -55,6 +55,19 @@ def check_api_health(base_url: str) -> str:
     return "api /health 200"
 
 
+def check_sse_endpoint(base_url: str) -> str:
+    """The SSE stream is reachable and cookie-gated: a session-less request is
+    401 (not 404/5xx), proving the route is wired through the edge (E8-T12)."""
+    request = urllib.request.Request(f"{base_url}/comm/stream")  # noqa: S310
+    try:
+        urllib.request.urlopen(request, timeout=5)  # noqa: S310
+    except HTTPError as exc:
+        if exc.code == 401:
+            return "api /comm/stream reachable + gated (401)"
+        raise RuntimeError(f"/comm/stream returned {exc.code}") from exc
+    raise RuntimeError("/comm/stream should require a session (expected 401)")
+
+
 def run() -> list[str]:
     results: list[str] = []
     results.append(check_postgres(os.environ["DATABASE_URL"]))
@@ -65,8 +78,9 @@ def run() -> list[str]:
     if api_base:
         try:
             results.append(check_api_health(api_base))
+            results.append(check_sse_endpoint(api_base))
         except URLError as exc:
-            raise RuntimeError(f"api /health unreachable at {api_base}: {exc}") from exc
+            raise RuntimeError(f"api unreachable at {api_base}: {exc}") from exc
     return results
 
 

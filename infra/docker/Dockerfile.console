@@ -1,0 +1,21 @@
+# Console SSR image (workbench + employee PWA, E8-T12). Build context is the
+# repo root. NEXT_PUBLIC_* are build-time inlined, so the deploy passes them as
+# build args (API base + VAPID public key).
+FROM node:20-slim AS build
+WORKDIR /app
+COPY apps/console/package.json apps/console/package-lock.json ./
+RUN npm ci
+COPY apps/console/ ./
+ARG NEXT_PUBLIC_API_BASE_URL=""
+ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY=""
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY \
+    NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:20-slim AS run
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app ./
+EXPOSE 3000
+CMD ["npm", "run", "start", "--", "-p", "3000"]
