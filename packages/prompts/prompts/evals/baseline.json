@@ -1,0 +1,30 @@
+{
+  "zh": {
+    "specificity": 1.0,
+    "consensus_reference": 1.0,
+    "terminology": 0.7568,
+    "g3_clean": 1.0,
+    "g3_violation_rate": 0.0
+  },
+  "en": {
+    "specificity": 1.0,
+    "consensus_reference": 1.0,
+    "terminology": 1.0,
+    "g3_clean": 1.0,
+    "g3_violation_rate": 0.0
+  },
+  "tl": {
+    "specificity": 1.0,
+    "consensus_reference": 1.0,
+    "terminology": 1.0,
+    "g3_clean": 1.0,
+    "g3_violation_rate": 0.0
+  },
+  "id": {
+    "specificity": 1.0,
+    "consensus_reference": 1.0,
+    "terminology": 1.0,
+    "g3_clean": 1.0,
+    "g3_violation_rate": 0.0
+  }
+}

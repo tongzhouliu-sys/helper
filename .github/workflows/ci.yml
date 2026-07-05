@@ -70,6 +70,13 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
+      # AI eval regression gate (§10.4, E6-T02): prints the per-language
+      # baseline report and fails if scores regress below the committed
+      # baseline. A prompt/judge/golden-set change that degrades quality
+      # must update the baseline deliberately, not slip through.
+      - name: AI eval gate
+        run: uv run python -m prompts.evals.run_evals
+
   console:
     runs-on: ubuntu-latest
     defaults:
