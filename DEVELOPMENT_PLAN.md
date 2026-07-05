@@ -374,7 +374,7 @@
 - **涉及目录**：`apps/console/`, `.github/workflows/`
 - **验收标准**：登录后可浏览审计页；console build 纳入 CI 且绿。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (c92f94f)
 
 ---
 
