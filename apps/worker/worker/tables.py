@@ -14,6 +14,17 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 metadata = MetaData()
 
+household_space = Table(
+    "household_space",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("canonical_language", Text, nullable=False),
+    Column("language_set", ARRAY(Text), nullable=False),
+    Column("config", JSONB, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
 message_delivery = Table(
     "message_delivery",
     metadata,
