@@ -6,6 +6,7 @@ from schemas.enums import (
     Level,
     MemberStatus,
     OutboundType,
+    SessionState,
     Visibility,
 )
 
@@ -72,3 +73,11 @@ def test_outbound_type_is_t0_to_t4_whitelist() -> None:
 
 def test_member_status_values() -> None:
     assert {member.value for member in MemberStatus} == {"invited", "active"}
+
+
+def test_session_state_values() -> None:
+    assert {member.value for member in SessionState} == {
+        "idle",
+        "draft_pending",
+        "confirm_pending",
+    }

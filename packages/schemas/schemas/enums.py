@@ -31,6 +31,17 @@ class EpisodeStatus(StrEnum):
     ARCHIVED = "archived"
 
 
+class SessionState(StrEnum):
+    """Per-member conversation state machine (§2.3), stored at
+    `state:{member_id}` on the redis-main library (not redis-draft — this
+    is session bookkeeping, not draft content) with a 72h TTL.
+    """
+
+    IDLE = "idle"
+    DRAFT_PENDING = "draft_pending"
+    CONFIRM_PENDING = "confirm_pending"
+
+
 class EventType(StrEnum):
     ISSUE_REQUEST = "issue_request"
     RECOGNITION = "recognition"

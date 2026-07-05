@@ -111,6 +111,12 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 
 已有模板：静态系统层（内嵌 G6 负面清单五条 + G3 语言卫生，`test_rendered_system_layer_contains_all_five_g6_negative_list_items` 断言渲染后仍完整存在）；U1 意图归一任务模板（语言无关，无 few-shot 层）；U2 三类事件（issue_request/recognition/clarification）任务模板 + zh/en 各 3 例 few-shot。版本号一律三段式 semver；请求不存在的版本/语言/任务名一律抛 `PromptNotFoundError`，不做静默降级。
 
+## 草稿域与会话状态机（`apps/worker/worker/state/`）
+
+- `DraftStore`（`state/drafts.py`）：草稿只存 Redis 草稿库（`draft:{owner_member_id}:{draft_id}`），TTL 72h；取消 = `DEL`，key 彻底消失，不留软删除标记（G4）。U1 上下文组装只读已送达事件表，不会碰这个 key 空间，因此一方的草稿在物理上就对另一方不可达（§5.5 条目 4）。
+- `SessionStateMachine`（`state/session.py`）：每成员一个状态机，落在 Redis 主库 `state:{member_id}`，TTL 72h。`IDLE → DRAFT_PENDING(draft_id)`（`begin_draft`）、`IDLE → CONFIRM_PENDING(task_id)`（`begin_confirm`）、`→ IDLE`（`resolve_to_idle`，直接删 key）。同一成员在 DRAFT_PENDING/CONFIRM_PENDING 期间再次 `begin_draft` 会抛 `DraftConflict`（状态不变），调用方据此下发 `build_draft_conflict_prompt()` 生成的「补充到当前草稿 / 另起新事项」按钮。
+- `cancel_draft()` 把「删草稿」与「状态复位」合成一个原子调用，是 G4「取消无痕」用例的前置能力。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
