@@ -14,6 +14,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from worker.channel.templates import load_template_registry
+from worker.channel.web import WebPort
 from worker.export.storage import LocalStorage
 from worker.handlers.conversation import ConversationDeps
 from worker.handlers.dispatch import make_dispatch_handler
@@ -66,6 +67,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["session"] = SessionStateMachine(ctx["redis"])
     ctx["transcript_store"] = PendingTranscriptStore(ctx["redis"])
     ctx["outbound"] = outbound
+    ctx["web_port"] = WebPort(ctx["redis"])  # delivery routing → Web realtime (E7-T06)
     ctx["token_secret"] = settings.confirmation_token_secret
 
     conversation = ConversationDeps(

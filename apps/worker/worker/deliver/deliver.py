@@ -38,7 +38,9 @@ from schemas.tokens import ConfirmationToken, TokenError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from worker.channel.port import ChannelPort, SendResult
+from worker.channel.port import ChannelPort, DeliveryOutcome, SendResult
+from worker.channel.routing import decide_routing, load_channel_prefs
+from worker.channel.web import WebPort
 from worker.delivery import insert_message_delivery
 from worker.llm.client import LLMClient
 from worker.state.drafts import DraftStore
@@ -76,9 +78,12 @@ class NoActiveRecipientError(DeliverError):
 @dataclass(frozen=True)
 class DeliverResult:
     event_id: UUID
-    delivery_id: UUID
+    delivery_id: UUID | None
     target_text: str
     send_result: SendResult
+    #: web-primary recipients defer WhatsApp to the unread escalation
+    #: (E7-T10); this flag is that registration hook.
+    escalation_pending: bool = False
 
 
 async def deliver(
@@ -92,6 +97,7 @@ async def deliver(
     llm_client: LLMClient,
     prompt_loader: PromptLoader,
     outbound: ChannelPort,
+    web_port: WebPort | None = None,
 ) -> DeliverResult:
     if not confirmation_token:
         raise MissingOrInvalidTokenError("deliver() called with no confirmation_token")
@@ -168,12 +174,30 @@ async def deliver(
         space_id=str(space_id),
     )
 
-    send_result = await outbound.send_text(recipient_row["wa_id"], translation.text)
+    # Routing (V1.1 §2.2): decide per-channel behavior for the recipient.
+    # No member_channel rows → WhatsApp only, byte-for-byte the V1.0 path.
+    async with engine.connect() as conn:
+        channel_prefs = await load_channel_prefs(conn, recipient_row["id"])
+    decision = decide_routing(channel_prefs, level=draft.get("level"))
+
+    send_result = (
+        await outbound.send_text(recipient_row["wa_id"], translation.text)
+        if decision.send_whatsapp
+        else None
+    )
+    if decision.publish_web and web_port is None:
+        logger.warning(
+            "deliver() routed to web for member_id=%s but no web_port wired; "
+            "realtime notify skipped",
+            recipient_row["id"],
+        )
 
     event_id = uuid.uuid4()
     now = datetime.now(UTC)
     referenced_entries = [uuid.UUID(entry_id) for entry_id in draft.get("referenced_entries", [])]
 
+    whatsapp_delivery_id: UUID | None = None
+    web_delivery_id: UUID | None = None
     async with engine.begin() as conn:
         await conn.execute(
             communication_event.insert().values(
@@ -203,22 +227,37 @@ async def deliver(
                 created_at=now,
             )
         )
-        delivery_id = await insert_message_delivery(
-            conn, space_id=space_id, event_id=event_id, result=send_result
-        )
+        if send_result is not None:
+            whatsapp_delivery_id = await insert_message_delivery(
+                conn, space_id=space_id, event_id=event_id, result=send_result
+            )
+        if decision.publish_web and web_port is not None:
+            web_delivery_id = await web_port.record_delivery(
+                conn, space_id=space_id, event_id=event_id
+            )
 
     await draft_store.delete(member_id, draft_id)
 
+    if decision.publish_web and web_port is not None:
+        await web_port.publish_delivered(member_id=recipient_row["id"], event_id=event_id)
+
+    # DeliverResult keeps a single send_result for callers/logging: the real
+    # WhatsApp result when sent, otherwise a synthesized "sent" marking that
+    # the event was delivered (recorded + published) over Web.
+    primary_result = send_result or SendResult(outcome=DeliveryOutcome.SENT)
     logger.info(
-        "delivered event_id=%s space_id=%s member_id=%s outcome=%s",
+        "delivered event_id=%s space_id=%s member_id=%s whatsapp=%s web=%s outcome=%s",
         event_id,
         space_id,
         member_id,
-        send_result.outcome,
+        decision.send_whatsapp,
+        decision.publish_web,
+        primary_result.outcome,
     )
     return DeliverResult(
         event_id=event_id,
-        delivery_id=delivery_id,
+        delivery_id=whatsapp_delivery_id or web_delivery_id,
         target_text=translation.text,
-        send_result=send_result,
+        send_result=primary_result,
+        escalation_pending=decision.register_escalation,
     )

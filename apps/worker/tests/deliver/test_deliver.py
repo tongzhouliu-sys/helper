@@ -12,6 +12,7 @@ pipeline wiring, out of this task's apps/worker/deliver//apps/worker/
 translate/ scope.
 """
 
+import json
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -27,6 +28,7 @@ from prompts import PromptLoader
 from schemas.tokens import ConfirmationToken
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from worker.channel.web import WebPort
 from worker.deliver.deliver import (
     DraftNotFoundError,
     MissingOrInvalidTokenError,
@@ -408,3 +410,135 @@ async def test_deliver_success_path_writes_consistent_rows_in_target_language(
     assert delivery_row["wa_message_id"] == "wamid.stub-1"
 
     assert await draft_store.get(member_id, draft_id) is None
+
+
+# --- E7-T06 delivery routing (V1.1 §2.2) -----------------------------------
+
+
+async def _set_channel(
+    engine: AsyncEngine, member_id: object, channel: str, preference: str
+) -> None:
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO member_channel (id, member_id, channel, preference) "
+                "VALUES (gen_random_uuid(), :member_id, :channel, :preference)"
+            ),
+            {"member_id": member_id, "channel": channel, "preference": preference},
+        )
+
+
+async def test_web_primary_recipient_publishes_realtime_and_skips_whatsapp(
+    migrated_engine: AsyncEngine,
+    seeded_space: dict[str, object],
+    draft_store: DraftStore,
+    fake_llm_client: AsyncMock,
+    fake_pywa_client: AsyncMock,
+    prompt_loader: PromptLoader,
+    outbound: OutboundClient,
+    redis: object,
+) -> None:
+    await _set_channel(migrated_engine, seeded_space["helper_id"], "web", "primary")
+    await _set_channel(migrated_engine, seeded_space["helper_id"], "whatsapp", "secondary")
+
+    member_id = str(seeded_space["owner_id"])
+    draft_id = "draft-web"
+    thread_id = uuid.uuid4()
+    await draft_store.save(
+        member_id, draft_id, _draft_payload(space_id=seeded_space["space_id"], thread_id=thread_id)
+    )
+    token = ConfirmationToken(TOKEN_SECRET).issue(draft_id, member_id, 300)
+
+    result = await deliver(
+        draft_id=draft_id,
+        member_id=member_id,
+        confirmation_token=token,
+        token_secret=TOKEN_SECRET,
+        engine=migrated_engine,
+        draft_store=draft_store,
+        llm_client=fake_llm_client,
+        prompt_loader=prompt_loader,
+        outbound=outbound,
+        web_port=WebPort(redis),  # type: ignore[arg-type]
+    )
+
+    # web-primary: WhatsApp is NOT sent now (deferred to escalation).
+    fake_pywa_client.send_message.assert_not_called()
+    assert result.escalation_pending is True
+
+    async with migrated_engine.connect() as conn:
+        delivery = (
+            (
+                await conn.execute(
+                    text("SELECT channel, status FROM message_delivery WHERE event_id = :id"),
+                    {"id": result.event_id},
+                )
+            )
+            .mappings()
+            .all()
+        )
+    channels = {row["channel"] for row in delivery}
+    assert channels == {"web"}
+
+    # event.delivered was published to the helper's realtime channel.
+    buffered = await redis.zrangebyscore(f"rt:recent:{seeded_space['helper_id']}", "-inf", "+inf")
+    assert len(buffered) == 1
+    payload = json.loads(buffered[0])
+    assert payload["type"] == "event.delivered"
+    assert payload["ref_id"] == str(result.event_id)
+
+
+async def test_whatsapp_primary_recipient_preserves_v1_behavior(
+    migrated_engine: AsyncEngine,
+    seeded_space: dict[str, object],
+    draft_store: DraftStore,
+    fake_llm_client: AsyncMock,
+    fake_pywa_client: AsyncMock,
+    prompt_loader: PromptLoader,
+    outbound: OutboundClient,
+    redis: object,
+) -> None:
+    await _set_channel(migrated_engine, seeded_space["helper_id"], "whatsapp", "primary")
+    await _set_channel(migrated_engine, seeded_space["helper_id"], "web", "off")
+
+    member_id = str(seeded_space["owner_id"])
+    draft_id = "draft-wa"
+    thread_id = uuid.uuid4()
+    await draft_store.save(
+        member_id, draft_id, _draft_payload(space_id=seeded_space["space_id"], thread_id=thread_id)
+    )
+    token = ConfirmationToken(TOKEN_SECRET).issue(draft_id, member_id, 300)
+
+    result = await deliver(
+        draft_id=draft_id,
+        member_id=member_id,
+        confirmation_token=token,
+        token_secret=TOKEN_SECRET,
+        engine=migrated_engine,
+        draft_store=draft_store,
+        llm_client=fake_llm_client,
+        prompt_loader=prompt_loader,
+        outbound=outbound,
+        web_port=WebPort(redis),  # type: ignore[arg-type]
+    )
+
+    # whatsapp-primary: identical to V1.0 — WhatsApp sent, one whatsapp row.
+    sent = fake_pywa_client.send_message.call_args.kwargs
+    assert sent["to"] == seeded_space["helper_wa_id"]
+    assert sent["text"] == TRANSLATED_TEXT
+    assert result.escalation_pending is False
+
+    async with migrated_engine.connect() as conn:
+        delivery = (
+            (
+                await conn.execute(
+                    text("SELECT channel FROM message_delivery WHERE event_id = :id"),
+                    {"id": result.event_id},
+                )
+            )
+            .mappings()
+            .all()
+        )
+    assert {row["channel"] for row in delivery} == {"whatsapp"}
+    # web is off → nothing published to realtime.
+    assert await redis.zcard(f"rt:recent:{seeded_space['helper_id']}") == 0

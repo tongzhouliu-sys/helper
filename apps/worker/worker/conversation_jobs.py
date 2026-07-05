@@ -39,6 +39,7 @@ async def deliver(
         llm_client=ctx["llm_client"],
         prompt_loader=ctx["prompt_loader"],
         outbound=ctx["outbound"],
+        web_port=ctx.get("web_port"),
     )
 
 

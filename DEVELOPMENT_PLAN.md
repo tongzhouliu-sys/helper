@@ -639,7 +639,7 @@
 - **涉及目录**：`apps/worker/channel/`, `apps/worker/deliver/`
 - **验收标准**：路由矩阵全组合单测（偏好 × 在线 × 级别）；web-primary 时不即时发 WhatsApp 的断言；whatsapp-primary（雇员默认）行为与 V1.0 完全一致的回归断言。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 
