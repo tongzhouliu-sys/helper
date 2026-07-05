@@ -138,3 +138,39 @@ async def test_seed_creates_space_invited_members_and_active_episode(
         ).one()
         assert consensus_row.state == "informed"
         assert consensus_row.helper_member_id == ids["helper_id"]
+
+
+async def test_seed_writes_default_member_channel_preferences(
+    migrated_engine: AsyncEngine, database_url: str
+) -> None:
+    """V1.1 §3 / E7-T03: the helper defaults to whatsapp=primary (web off),
+    the owner is dual-channel (whatsapp primary + web secondary)."""
+    args = parse_args(
+        [
+            "--owner-wa-id",
+            f"owner-{uuid.uuid4()}",
+            "--helper-wa-id",
+            f"helper-{uuid.uuid4()}",
+            "--database-url",
+            database_url,
+        ]
+    )
+
+    ids = await seed(args)
+
+    async with migrated_engine.connect() as conn:
+        rows = (
+            await conn.execute(
+                text(
+                    "SELECT member_id, channel, preference FROM member_channel "
+                    "WHERE member_id IN (:owner, :helper)"
+                ),
+                {"owner": ids["owner_id"], "helper": ids["helper_id"]},
+            )
+        ).all()
+
+    prefs = {(row.member_id, row.channel): row.preference for row in rows}
+    assert prefs[(ids["owner_id"], "whatsapp")] == "primary"
+    assert prefs[(ids["owner_id"], "web")] == "secondary"
+    assert prefs[(ids["helper_id"], "whatsapp")] == "primary"
+    assert prefs[(ids["helper_id"], "web")] == "off"

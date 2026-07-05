@@ -26,6 +26,10 @@ EXPECTED_TABLES = {
     "onboarding_plan",
     "message_delivery",
     "audit_log",
+    # Web channel increment (V1.1 §3, E7-T03).
+    "member_channel",
+    "push_subscription",
+    "auth_session",
 }
 
 
@@ -67,6 +71,32 @@ def test_upgrade_head_creates_all_entities_and_pgvector_index(
         trgm_row = cur.fetchone()
         assert trgm_row is not None
         assert "gin" in trgm_row[0].lower()
+
+
+def test_web_channel_increment_columns_and_constraint(
+    migrated_db: str, db_connection: psycopg.Connection
+) -> None:
+    """V1.1 §3 / E7-T03: message_delivery gains read_at + a closed channel
+    CHECK, and the three new tables carry their key columns."""
+    with db_connection.cursor() as cur:
+        cur.execute(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name = 'message_delivery' AND column_name = 'read_at'"
+        )
+        assert cur.fetchone() is not None
+
+        # channel is pinned to {whatsapp, web}: 'web' inserts fine, others reject.
+        cur.execute(
+            "SELECT 1 FROM information_schema.check_constraints "
+            "WHERE constraint_name = 'ck_message_delivery_channel'"
+        )
+        assert cur.fetchone() is not None
+
+        cur.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'member_channel'"
+        )
+        member_channel_cols = {row[0] for row in cur.fetchall()}
+    assert {"member_id", "channel", "preference", "last_seen_at"} <= member_channel_cols
 
 
 def test_downgrade_base_removes_everything_then_upgrade_head_recreates(

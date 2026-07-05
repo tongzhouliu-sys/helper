@@ -33,6 +33,8 @@ from api.repositories.tables import (
     member,
 )
 from schemas.enums import (
+    Channel,
+    ChannelPreference,
     ConsensusState,
     EpisodeStatus,
     FkbEntrySource,
@@ -43,9 +45,25 @@ from schemas.enums import (
     MemberStatus,
     TranslationState,
 )
+from sqlalchemy import Column, DateTime, MetaData, Table, Text
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import create_async_engine
 
 EMBEDDING_DIM = 1024
+
+# member_channel (V1.1 §3, E7-T03) is provisioned here; its ORM home lands
+# with a later Web-channel task, so a local Core table keeps seeding within
+# infra/scripts without importing an app table that doesn't exist yet.
+_web_metadata = MetaData()
+member_channel = Table(
+    "member_channel",
+    _web_metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("member_id", UUID(as_uuid=True), nullable=False),
+    Column("channel", Text, nullable=False),
+    Column("preference", Text, nullable=False),
+    Column("last_seen_at", DateTime(timezone=True)),
+)
 
 
 def _placeholder_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
@@ -131,6 +149,41 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                     helper_member_id=helper_id,
                     start_date=date.today(),
                     status=EpisodeStatus.ACTIVE.value,
+                )
+            )
+
+            # Default channel preferences (V1.1 §3): the helper defaults to
+            # whatsapp=primary (web off until they opt into the PWA, P12); the
+            # owner is dual-channel (web available as secondary — whatsapp stays
+            # primary so default routing behaves exactly like V1.0).
+            await conn.execute(
+                member_channel.insert().values(
+                    [
+                        dict(
+                            id=uuid.uuid4(),
+                            member_id=owner_id,
+                            channel=Channel.WHATSAPP.value,
+                            preference=ChannelPreference.PRIMARY.value,
+                        ),
+                        dict(
+                            id=uuid.uuid4(),
+                            member_id=owner_id,
+                            channel=Channel.WEB.value,
+                            preference=ChannelPreference.SECONDARY.value,
+                        ),
+                        dict(
+                            id=uuid.uuid4(),
+                            member_id=helper_id,
+                            channel=Channel.WHATSAPP.value,
+                            preference=ChannelPreference.PRIMARY.value,
+                        ),
+                        dict(
+                            id=uuid.uuid4(),
+                            member_id=helper_id,
+                            channel=Channel.WEB.value,
+                            preference=ChannelPreference.OFF.value,
+                        ),
+                    ]
                 )
             )
 
