@@ -137,6 +137,18 @@ fkb_translation = Table(
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )
 
+phrase_asset = Table(
+    "phrase_asset",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("canonical_text", Text, nullable=False),
+    Column("translations", JSONB, nullable=False),
+    Column("usage_count", Integer, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
 consensus_state = Table(
     "consensus_state",
     metadata,

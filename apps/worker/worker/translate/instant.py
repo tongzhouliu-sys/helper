@@ -2,11 +2,10 @@
 delivery doesn't hit a frozen-translation-asset exact/regularized match.
 
 Frozen-asset reuse (§5.7 row 1: prefer an exact/regularized match against
-`fkb_translation`/`phrase_asset`, verbatim, `reused_frozen=true`) is
-E3-T06's scope. This module always translates instant, with whatever
-glossary of previously-frozen terms the caller passes (empty for now —
-deliver(), E2-T08, doesn't look any up yet); the glossary parameter
-exists so E3-T06 only has to supply it, not change this call shape.
+`fkb_translation`/`phrase_asset`, verbatim, `reused_frozen=true`) lives
+in worker.translate.reuse (E3-T06), which calls this module only on a
+miss, passing this space's full frozen-glossary as term constraints —
+this module never looks either asset table up itself.
 """
 
 from dataclasses import dataclass
@@ -22,6 +21,10 @@ TASK_NAME = "u3_translation"
 @dataclass(frozen=True)
 class TranslationResult:
     text: str
+    #: Always False here — this path is only ever reached on an asset
+    #: miss (worker.translate.reuse). Kept on this dataclass so callers
+    #: have one result shape regardless of which path produced it.
+    reused_frozen: bool = False
 
 
 def _render_glossary(glossary: list[tuple[str, str]] | None) -> str:
