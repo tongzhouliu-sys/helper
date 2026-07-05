@@ -22,6 +22,7 @@ from api.routers.members import router as members_router
 from api.routers.onboarding import router as onboarding_router
 from api.routers.shares import router as shares_router
 from api.routers.space import router as space_router
+from api.routers.summaries import router as summaries_router
 from api.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(fkb_import_router)
     app.include_router(shares_router)
     app.include_router(exports_router)
+    app.include_router(summaries_router)
     app.include_router(audit_router)
 
     @app.get("/health")

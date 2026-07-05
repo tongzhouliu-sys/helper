@@ -104,3 +104,18 @@ async def export_monthly_summary(
             .values(export_ref=export_ref, updated_at=now)
         )
     return export_ref
+
+
+MONTHLY_EXPORT_JOB_NAME = "run_export_monthly_summary"
+
+
+async def run_export_monthly_summary(ctx: dict[str, Any], *, summary_id: str) -> None:
+    """arq entrypoint (name == MONTHLY_EXPORT_JOB_NAME): the console enqueues
+    this to render + deliver a confirmed monthly summary's PDF."""
+    await export_monthly_summary(
+        ctx["db_engine"],
+        ctx["storage"],
+        ctx["wa_client"],
+        ctx["template_registry"],
+        summary_id=UUID(summary_id),
+    )

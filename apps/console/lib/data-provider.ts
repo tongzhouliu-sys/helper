@@ -14,6 +14,8 @@ const RESOURCE_PATHS: Record<string, string> = {
   "fkb-entries": "/fkb/entries",
   "fkb-translations": "/fkb/translations",
   consensus: "/consensus",
+  summaries: "/summaries",
+  shares: "/shares",
   audit: "/audit",
 };
 

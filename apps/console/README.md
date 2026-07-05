@@ -39,5 +39,9 @@ and `/auth/verify` have something to talk to.
   translation warns and PATCHes a new version (§5.7).
 - `app/consensus/page.tsx` — consensus matrix (E4-T08): entry × helper
   grid, each cell the raw state enum, no chart/aggregate (§7.3).
-- The remaining three pages (members, space, summaries/export) are
-  nav-skeleton placeholders pending their own tasks (E5-T06).
+- `app/summaries/page.tsx` — cycle summaries (E5-T06): list, HITL confirm,
+  monthly PDF export + download; hosts the sharing and helper-export
+  sub-pages (`summaries/shares`, `summaries/export`) so the nav stays at
+  seven items (§7.3).
+- `members` and `space` remain nav-skeleton placeholders pending their
+  own tasks.
