@@ -191,3 +191,19 @@ confirmation_task = Table(
     Column("created_at", TIMESTAMP(timezone=True), nullable=False),
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )
+
+summary = Table(
+    "summary",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("episode_id", UUID(as_uuid=True), nullable=False),
+    Column("period_type", Text, nullable=False),
+    Column("range_start", Date, nullable=False),
+    Column("range_end", Date, nullable=False),
+    Column("sections", JSONB, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("export_ref", Text),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)

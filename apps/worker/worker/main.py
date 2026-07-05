@@ -8,15 +8,20 @@ apps/api api.app vs api.main split.
 
 from typing import Any
 
+from arq import cron
 from arq.connections import RedisSettings
 
 from worker.importer.pipeline import run_fkb_import_job
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
+from worker.tasks.summaries import run_cycle_summaries
 
 
 class WorkerSettings:
     functions: list[Any] = [run_fkb_import_job]
+    # Runs once daily; run_cycle_summaries itself decides whether today is a
+    # weekly (Sunday) or monthly (month-end) boundary (§6-F4).
+    cron_jobs = [cron(run_cycle_summaries, hour=1, minute=0)]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_main_url)

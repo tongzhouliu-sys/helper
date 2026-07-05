@@ -11,6 +11,7 @@ from prompts import PromptLoader
 from pywa_async import WhatsApp
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from worker.channel.templates import load_template_registry
 from worker.handlers.dispatch import make_dispatch_handler
 from worker.llm.client import LLMClient
 from worker.outbound import OutboundClient
@@ -27,10 +28,13 @@ async def startup(ctx: dict[str, Any]) -> None:
     outbound = OutboundClient(client)
 
     ctx["db_engine"] = engine
-    # Shared by job functions that need generation/extraction (e.g. the FKB
-    # import job, E4-T07). arq populates ctx["redis"] itself.
+    # Shared by job/cron functions that need generation, template sends, or
+    # the WhatsApp client (e.g. the FKB import job E4-T07, U6 summaries
+    # E5-T01). arq populates ctx["redis"] itself.
     ctx["llm_client"] = LLMClient(settings.llm_api_base, settings.llm_api_key)
     ctx["prompt_loader"] = PromptLoader()
+    ctx["wa_client"] = client
+    ctx["template_registry"] = load_template_registry()
     handler = make_dispatch_handler(engine, outbound, settings)
     ctx["dispatcher_task"] = asyncio.create_task(run_dispatcher(ctx["redis"], handler))
     logger.info("worker started: arq job loop + inbox dispatcher running")

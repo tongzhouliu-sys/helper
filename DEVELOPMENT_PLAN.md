@@ -412,7 +412,7 @@
 - **涉及目录**：`apps/worker/tasks/`, `packages/prompts/`
 - **验收标准**：造数周期跑出结构完整总结；「认可空」分支触发提示；确认后 status=confirmed。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 
