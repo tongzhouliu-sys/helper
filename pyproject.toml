@@ -15,6 +15,8 @@ dev-dependencies = [
   "pre-commit>=4.0.0",
   "alembic>=1.14.0",
   "httpx>=0.27.0",
+  "testcontainers[postgres]>=4.8.0",
+  "pytest-asyncio>=0.24.0",
 ]
 
 [tool.ruff]
@@ -30,8 +32,13 @@ python_version = "3.12"
 strict = true
 warn_unused_ignores = true
 
+[[tool.mypy.overrides]]
+module = "testcontainers.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
+asyncio_mode = "auto"
 testpaths = [
   "apps/api/tests",
   "apps/worker/tests",

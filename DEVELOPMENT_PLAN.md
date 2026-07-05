@@ -84,7 +84,7 @@
 - **涉及目录**：`apps/api/repositories/`, `apps/api/tests/`
 - **验收标准**：跨租户读取、helper 读取 directed 外对象、agency 读取未共享对象——全部被拒的用例通过。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 

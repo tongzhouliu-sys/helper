@@ -56,6 +56,8 @@ uv run alembic -c infra/alembic/alembic.ini revision -m "..."  # 新增迁移
 
 连接串取自 `DATABASE_URL` 环境变量（`.env`/CI 均已配置）。`infra/alembic/tests/` 下的迁移与治理触发器测试需要连接真实 Postgres（含 pgvector）；连不上时会自动跳过而非失败，`make up` 或 CI 的 Postgres service 容器就绪后即可跑全。
 
+`apps/api/tests/repositories/` 下的仓储层可见性测试改用 [testcontainers](https://testcontainers-python.readthedocs.io/) 自动拉起一个临时 Postgres（含 pgvector），无需先 `make up`；同样需要本机能访问 Docker daemon，拿不到时整批跳过而非失败。
+
 ## 运行 apps/api
 
 ```bash
