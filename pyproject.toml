@@ -55,4 +55,5 @@ testpaths = [
   "packages/prompts/tests",
   "infra/alembic/tests",
   "infra/scripts/tests",
+  "tests/e2e",
 ]
