@@ -12,3 +12,6 @@ apps/console/.next/
 # tracked for RUNBOOK.md / PILOT_CHECKLIST.md (E6-T06/T07).
 docs/work/
 ~$*.docx
+
+# Production env (access positions/secrets); .env.prod.example is the template.
+infra/compose/.env.prod

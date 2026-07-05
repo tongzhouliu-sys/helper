@@ -1,0 +1,36 @@
+# Backup & retention policy (§1, E6-T06, P7 — Aliyun Singapore).
+#
+# Only durable, non-draft state is backed up. The draft domain is
+# deliberately excluded: it has no persistence at all (P5/G4), so there is
+# nothing to back up and, by design, nothing that could be restored.
+
+postgres_rds:
+  # Managed RDS automated backups (the source of truth: 17 entities + FKB
+  # vectors). App-side backup here is defense-in-depth for the migration
+  # baseline and a portable dump.
+  automated_snapshots:
+    enabled: true
+    retention_days: 14
+    window: "17:00-18:00 UTC"   # ~01:00-02:00 SGT, off-peak
+  logical_dump:
+    schedule: "0 18 * * *"       # daily pg_dump to OSS
+    destination: oss://household-platform/backups/pg/
+    retention_days: 30
+
+redis_main_tair:
+  # Queue / session / idempotency. Rebuildable from source events, so a
+  # short RDB window is sufficient — this is availability, not archival.
+  rdb_snapshots:
+    enabled: true
+    retention_hours: 48
+
+redis_draft:
+  # P5 / G4: the draft domain MUST NOT persist. No RDB, no AOF, no backup.
+  # `cancel = DEL` leaves no trace; a backup would reintroduce one.
+  persistence: none
+  backup: forbidden
+
+oss:
+  # Exports (PDF/JSON) + media. OSS versioning + lifecycle handles retention.
+  versioning: enabled
+  media_lifecycle_days: 90

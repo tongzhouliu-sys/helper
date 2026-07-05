@@ -1,0 +1,56 @@
+name: household-platform-prod
+
+# Production topology (§1, P7 — Aliyun Singapore). Stateful services are
+# managed externally: Postgres = RDS (pgvector), redis-main = Tair, object
+# storage = OSS. Only the app processes + the LLM gateway run as containers.
+# The DRAFT redis is the one stateful container we keep local, because it
+# must never persist (P5/G4) — a managed instance with backups would defeat
+# "cancel = destroy, no trace". Access positions are injected via env
+# (infra/compose/.env.prod, from .env.prod.example).
+
+services:
+  api:
+    image: ${IMAGE_REGISTRY}/household-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: [.env.prod]
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis-draft:
+        condition: service_healthy
+
+  worker:
+    image: ${IMAGE_REGISTRY}/household-worker:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: [.env.prod]
+    depends_on:
+      redis-draft:
+        condition: service_healthy
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    restart: unless-stopped
+    volumes:
+      - ../llm/router.yaml:/app/config.yaml:ro
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      EMBED_BASE: ${EMBED_BASE:-}
+      EMBED_API_KEY: ${EMBED_API_KEY:-}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health/liveliness"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Draft domain: local, ephemeral, persistence OFF (P5/G4). Never RDS/Tair.
+  redis-draft:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
