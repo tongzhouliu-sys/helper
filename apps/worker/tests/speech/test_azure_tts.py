@@ -64,8 +64,9 @@ async def test_tts_escapes_ssml_special_characters(
 
 
 async def test_tts_rejects_unmapped_language(provider: AzureSpeechProvider) -> None:
+    # tl/id are mapped as of E6-T01; only a language outside the set is unmapped.
     with pytest.raises(UnsupportedTtsLanguageError):
-        await provider.tts("hello", language="tl")
+        await provider.tts("hello", language="ja")
 
 
 async def test_tts_raises_for_non_2xx_response(

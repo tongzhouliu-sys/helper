@@ -8,8 +8,9 @@
 #
 # `name` is the Meta-approved template name (WABA template library);
 # `variables` is the body variable count that template was approved with.
-# tl/id are `null` placeholders — those templates haven't been submitted
-# for approval yet; E6-T01 fills them in when tl/id are enabled.
+# All four languages (zh/en/tl/id) are registered — tl/id enabled in
+# E6-T01 (§D4). Each language keeps the same variable count so a send is
+# language-agnostic at the call site.
 
 templates:
   consent_onboarding:
@@ -19,8 +20,12 @@ templates:
     en:
       name: consent_onboarding_en
       variables: 1
-    tl: null
-    id: null
+    tl:
+      name: consent_onboarding_tl
+      variables: 1
+    id:
+      name: consent_onboarding_id
+      variables: 1
 
   msg_delivery:
     zh:
@@ -29,8 +34,12 @@ templates:
     en:
       name: msg_delivery_en
       variables: 1
-    tl: null
-    id: null
+    tl:
+      name: msg_delivery_tl
+      variables: 1
+    id:
+      name: msg_delivery_id
+      variables: 1
 
   confirm_request:
     zh:
@@ -39,8 +48,12 @@ templates:
     en:
       name: confirm_request_en
       variables: 1
-    tl: null
-    id: null
+    tl:
+      name: confirm_request_tl
+      variables: 1
+    id:
+      name: confirm_request_id
+      variables: 1
 
   summary_notice:
     zh:
@@ -49,8 +62,12 @@ templates:
     en:
       name: summary_notice_en
       variables: 2
-    tl: null
-    id: null
+    tl:
+      name: summary_notice_tl
+      variables: 2
+    id:
+      name: summary_notice_id
+      variables: 2
 
   sediment_proposal:
     zh:
@@ -59,5 +76,9 @@ templates:
     en:
       name: sediment_proposal_en
       variables: 1
-    tl: null
-    id: null
+    tl:
+      name: sediment_proposal_tl
+      variables: 1
+    id:
+      name: sediment_proposal_id
+      variables: 1

@@ -483,7 +483,7 @@
 - **涉及目录**：`packages/prompts/`, `infra/templates/`, `apps/worker/speech/`
 - **验收标准**：id 与 tl 各完整跑通一次 F1（桩或真机）；模板注册一致性校验通过。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 

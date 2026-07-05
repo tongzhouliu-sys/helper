@@ -16,10 +16,13 @@ from worker.speech.provider import AsrResult, SpeechProvider
 DEFAULT_TIMEOUT_SECONDS = 30.0
 _ENDPOINT_TEMPLATE = "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 
-#: §6.1 (D4) this task only covers zh/en; tl/id are E6-T01's job.
+#: §5.6 / D4 voice-per-language map. zh/en shipped in E3-T02; fil-PH / id-ID
+#: added in E6-T01 to complete the four-language set.
 VOICE_BY_LANGUAGE = {
     "zh": "zh-CN-XiaoxiaoNeural",
     "en": "en-US-JennyNeural",
+    "tl": "fil-PH-BlessicaNeural",
+    "id": "id-ID-GadisNeural",
 }
 
 #: mp3 keeps the output small for WhatsApp's audio-message size limits;

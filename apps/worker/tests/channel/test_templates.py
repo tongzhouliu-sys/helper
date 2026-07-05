@@ -53,10 +53,11 @@ def test_registry_with_extra_type_fails_validation(registry: dict) -> None:
         validate_registry_matches_outbound_type_enum(extra)
 
 
-def test_tl_and_id_slots_are_unfilled_placeholders(registry: dict) -> None:
+def test_tl_and_id_slots_are_filled(registry: dict) -> None:
+    # E6-T01 enabled tl/id; every template now carries all four languages.
     for outbound_type_entry in registry.values():
-        assert outbound_type_entry["tl"] is None
-        assert outbound_type_entry["id"] is None
+        assert outbound_type_entry["tl"] is not None
+        assert outbound_type_entry["id"] is not None
 
 
 def test_registry_path_points_at_infra_templates() -> None:
@@ -192,7 +193,7 @@ async def test_unregistered_language_slot_is_refused_and_alerts(
             registry,
             to_wa_id="6591234567",
             outbound_type=OutboundType.T1_MSG_DELIVERY,
-            language="tl",
+            language="ja",  # not in the four-language set (§D4)
             variables=["x"],
         )
 
