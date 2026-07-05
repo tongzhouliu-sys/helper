@@ -1,0 +1,56 @@
+import logging
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+
+import sentry_sdk
+from fastapi import FastAPI
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from api.logging import configure_logging
+from api.middleware import TraceIdMiddleware
+from api.settings import Settings, get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def _make_lifespan(
+    settings: Settings,
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.db_engine = create_async_engine(settings.database_url)
+        app.state.redis_main = Redis.from_url(settings.redis_main_url)
+        app.state.redis_draft = Redis.from_url(settings.redis_draft_url)
+        logger.info("infrastructure clients initialized")
+
+        try:
+            yield
+        finally:
+            await app.state.db_engine.dispose()
+            await app.state.redis_main.aclose()
+            await app.state.redis_draft.aclose()
+            logger.info("infrastructure clients disposed")
+
+    return lifespan
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Application factory. Settings construction happens before anything
+    else so a missing/invalid environment fails fast with a clear error
+    (§ acceptance criterion: "配置缺失时启动报错明确").
+    """
+    settings = settings or get_settings()
+    configure_logging()
+
+    if settings.sentry_dsn:
+        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment)
+
+    app = FastAPI(title="household-api", lifespan=_make_lifespan(settings))
+    app.add_middleware(TraceIdMiddleware)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app

@@ -56,6 +56,15 @@ uv run alembic -c infra/alembic/alembic.ini revision -m "..."  # 新增迁移
 
 连接串取自 `DATABASE_URL` 环境变量（`.env`/CI 均已配置）。`infra/alembic/tests/` 下的迁移与治理触发器测试需要连接真实 Postgres（含 pgvector）；连不上时会自动跳过而非失败，`make up` 或 CI 的 Postgres service 容器就绪后即可跑全。
 
+## 运行 apps/api
+
+```bash
+uv run uvicorn api.main:app --reload   # 需要 .env 中的 DATABASE_URL / REDIS_MAIN_URL / REDIS_DRAFT_URL
+curl http://127.0.0.1:8000/health      # {"status": "ok"}
+```
+
+启动即构造 `Settings`：任一必填环境变量缺失都会在导入期抛出明确的 pydantic 校验错误并终止进程，而不是等到首个请求才失败。每个请求的结构化 JSON 日志（`api.request` logger）都带 `trace_id`，并通过 `x-trace-id` 响应头回传；调用方也可传入该请求头以延续上游 trace_id。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
