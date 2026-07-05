@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.uv-cache/
+apps/console/node_modules/
+apps/console/.next/
+.DS_Store

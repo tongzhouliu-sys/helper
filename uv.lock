@@ -1,0 +1,31 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[manifest]
+members = [
+    "household-api",
+    "household-prompts",
+    "household-schemas",
+    "household-worker",
+]
+
+[[package]]
+name = "household-api"
+version = "0.1.0"
+source = { editable = "apps/api" }
+
+[[package]]
+name = "household-prompts"
+version = "0.1.0"
+source = { editable = "packages/prompts" }
+
+[[package]]
+name = "household-schemas"
+version = "0.1.0"
+source = { editable = "packages/schemas" }
+
+[[package]]
+name = "household-worker"
+version = "0.1.0"
+source = { editable = "apps/worker" }

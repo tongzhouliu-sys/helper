@@ -1,0 +1,561 @@
+# 项目开发计划 (DEVELOPMENT_PLAN)
+## Claude Code 执行规则
+- 每次只完成一个 Task。
+- 完成后必须更新本文件。
+- 完成后必须 Git Commit。
+- 不允许提前开发下一个 Task。
+- 如遇阻塞，请停止并说明原因。
+## 项目开发原则
+
+- **唯一真理**：本文件是开发的唯一执行计划，严禁偏离。
+- **单步执行**：每次仅允许完成一个 Task，完成后必须 Commit 并更新本文件状态。
+- **目录隔离**：严格在 Task 规定的"涉及目录"内修改代码，禁止越界重构。
+- **状态更新**：完成 Task 后，将对应的 `- [ ]` 修改为 `- [x]`，并在括号内填入 Commit Hash（如 `- [x] 已完成 (a1b2c3d)`）。
+- **上游依据**：产品设计与系统架构以《产品架构方案 V1.0》《技术开发方案 V1.0》为准。本文中的编号（G1–G6 / U1–U7 / F1–F5 / T0–T4 / P1–P8）均指向技术方案对应章节。禁止修改上游设计、禁止新增需求。
+- **治理不可违反（任何 Task 均适用）**：不得创建 G1 禁止对象（打卡 / 定位 / 评分 / 罚款 / 工时）；出站消息唯一入口是携带 confirmation_token 的 deliver；草稿只存 Redis（关闭持久化），取消即硬删；已送达内容 append-only。
+- **测试随行**：每个 Task 的验收标准至少包含一项可自动化验证；完成后 CI 必须保持绿色，项目保持可构建、可启动。
+
+---
+
+## Epic 1：工程地基与数据底座（对应里程碑 M0）
+
+**目标**：建立 Monorepo、本地环境、CI、领域契约（schemas）、全量数据模型 v1、API/Worker 双进程骨架、WhatsApp 入站网关与成员绑定。Epic 结束时：测试号发消息可收到 echo，全部 17 个实体建表完成，越权访问被仓储层拒绝。
+**涉及核心目录**：`infra/`, `.github/workflows/`, `packages/schemas/`, `apps/api/`, `apps/worker/`
+
+### E1-T01: Monorepo 脚手架与本地环境
+- **开发目标**：按技术方案 2.2 建立仓库结构与本地一键环境。
+- **输入**：技术方案 2.2（仓库结构）、P1/P2/P5（单体、Python 栈、草稿域 Redis 无持久化）。
+- **输出**：目录骨架（`apps/api`、`apps/worker`、`apps/console` 占位、`packages/schemas`、`packages/prompts`、`infra/`）；uv workspace 配置；`infra/compose/docker-compose.yml`（PostgreSQL 16 + pgvector、Redis 主库、Redis 草稿库——`appendonly no`、`save ""`）；`Makefile`（up / down / check）；`.env.example`；`README.md`（启动说明）。
+- **涉及目录**：仓库根目录, `infra/compose/`
+- **验收标准**：`make up` 全部容器健康；`make check` 空跑通过；README 步骤可复现。
+- **状态**：
+  - [x] 已完成
+
+---
+
+### E1-T02: CI 与代码质量基线
+- **开发目标**：建立 Python 侧持续集成与提交前检查。
+- **输入**：E1-T01。
+- **输出**：GitHub Actions 工作流（ruff、mypy、pytest，Postgres/Redis service 容器）；pre-commit 配置；pyproject 中统一 lint/type 规则。
+- **涉及目录**：`.github/workflows/`, 仓库根配置文件
+- **验收标准**：PR 触发 CI 且全绿；本地 `pre-commit run -a` 通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T03: packages/schemas 领域契约
+- **开发目标**：实现跨进程共享的枚举、模型与签名令牌契约。
+- **输入**：技术方案 3.2（实体字段）、5.4（U2 输出契约）、5.5（token 机制）；E1-T02。
+- **输出**：全部业务枚举（event_type、visibility、level、consensus_state、confirm_strength、outbound_type=T0–T4 等）；Pydantic 模型（DraftOutput、WebhookEnvelope、事件/条目/任务载荷）；`ConfirmationToken` 的 HMAC 签发与校验工具（绑定 draft_id / member_id / 时间窗）。
+- **涉及目录**：`packages/schemas/`
+- **验收标准**：单元测试覆盖模型校验与 token 签验/过期/篡改用例；断言测试证明模型字段集中不存在评分、态度、人格类字段（G3）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T04: Alembic 与数据模型 v1
+- **开发目标**：一次性落地技术方案 3.2 的 17 个实体与库层治理约束。
+- **输入**：技术方案 3.2、3.3；E1-T03（枚举取值对齐）。
+- **输出**：Alembic 初始化与迁移脚本：17 张表、pgvector 扩展与 `fkb_embedding`（HNSW）、`event_content` 只读触发器、episode 归档拒写触发器、3.3 约定的索引。
+- **涉及目录**：`infra/alembic/`
+- **验收标准**：`upgrade head` / `downgrade base` 往返成功；触发器用例通过（对已送达内容 UPDATE/DELETE 被拒；archived 周期关联写入被拒）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T05: apps/api 应用骨架
+- **开发目标**：可运行的 FastAPI 进程与基础设施接入。
+- **输入**：E1-T01、E1-T04。
+- **输出**：应用工厂、Settings（env 注入，含 KMS 托管密钥的读取位）、结构化 JSON 日志（trace_id 中间件）、Sentry 挂钩、PG/Redis 客户端、`/health`；`apps/api` 以可安装包形式暴露供 worker 声明工作区依赖。
+- **涉及目录**：`apps/api/`
+- **验收标准**：`/health` 返回 200；任意请求日志含 trace_id；配置缺失时启动报错明确。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T06: 仓储层与可见性谓词单点注入
+- **开发目标**：实现 G2 的代码层落点——租户与可见域过滤只在仓储层一处发生。
+- **输入**：技术方案 3.1 原则 3、3.4-G2；E1-T04、E1-T05。
+- **输出**：Base Repository（强制 space_id 过滤）；owner / helper / agency 三视角可见性谓词（both/directed、share_grant 命中）；核心实体仓储（event、fkb_entry、consensus_state、summary、share_grant）；testcontainers 集成测试。
+- **涉及目录**：`apps/api/repositories/`, `apps/api/tests/`
+- **验收标准**：跨租户读取、helper 读取 directed 外对象、agency 读取未共享对象——全部被拒的用例通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T07: WhatsApp 入站网关
+- **开发目标**：实现 webhook 接入：校验、幂等、入队、快速 ACK。
+- **输入**：技术方案 4.1、4.4、4.5、7.1；E1-T05。
+- **输出**：`GET /webhook/whatsapp`（verify token 握手）；`POST /webhook/whatsapp`（X-Hub-Signature-256 校验 → message.id 幂等 SETNX 24h → 写 `inbox:{wa_id}` Stream → 200）；未注册号码引导语与丢弃；业务失败入死信、不向 Meta 返回非 2xx。
+- **涉及目录**：`apps/api/channel/`
+- **验收标准**：webhook fixtures 回放测试：签名错误 403、重复投递仅入队一次、未知号码不建会话；ACK 路径无阻塞调用。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T08: apps/worker 骨架与出站客户端
+- **开发目标**：建立异步执行进程与唯一出站通道客户端。
+- **输入**：技术方案 2.1、2.3；E1-T07。
+- **输出**：arq worker 配置；Stream 消费器（成员内 FIFO、跨成员并行、消费时记录成员最近入站时间）；pywa 出站客户端封装（文本发送、错误分类、message_delivery 写入）；echo 任务（收文本回文本，用于冒烟）。
+- **涉及目录**：`apps/worker/`
+- **验收标准**：向测试号发文本收到 echo；FIFO 顺序单测通过；发送结果写入 message_delivery。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E1-T09: 成员绑定与种子脚本
+- **开发目标**：实现空间/成员开通与首次入站绑定留痕。
+- **输入**：技术方案 4.5、8（PDPA 同意留痕位）；E1-T08。
+- **输出**：`infra/scripts/seed.py`（创建空间、雇主/雇员成员、活动周期）；worker 绑定处理器（已知 wa_id 首条消息 → 绑定确认 + audit_log 同意留痕；同意文案先以配置文本发送，正式 T0 模板在 E3-T07 注册）。
+- **涉及目录**：`infra/scripts/`, `apps/worker/handlers/`
+- **验收标准**：seed 后已知号码首条消息完成绑定并可在 audit_log 查询；未知号码收到引导语且无任何数据落库。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+## Epic 2：F1 文本沟通闭环（对应里程碑 M1，zh↔en）
+
+**目标**：跑通雇主发起的完整文本链路：速记 → U1 语境组装 → U2 结构化草稿 → 按钮确认 → token 闸门 → deliver 事务 → 送达雇员。Epic 结束时 F1 文本 E2E 测试与 G4「取消无痕」用例全绿。
+**涉及核心目录**：`infra/llm/`, `packages/prompts/`, `apps/worker/`, `apps/api/channel/`, `tests/e2e/`
+
+### E2-T01: LLM 网关与客户端
+- **开发目标**：接入 LiteLLM 网关，业务代码只认逻辑模型名。
+- **输入**：技术方案 5.2；E1-T01、E1-T08。
+- **输出**：compose 增加 litellm 服务；`infra/llm/router.yaml`（gen-main / gen-light / embed）；worker 侧客户端（超时、重试、按 space_id 成本标注、可切换 api_base 指向 MaaS 网关）。
+- **涉及目录**：`infra/`, `apps/worker/llm/`
+- **验收标准**：三个逻辑模型冒烟调用通过（测试可打桩）；调用日志含 space_id 成本标注。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T02: packages/prompts 体系
+- **开发目标**：建立版本化 prompt 装配与首批模板。
+- **输入**：技术方案 5.4（四层装配）；E1-T03。
+- **输出**：semver 版本化 loader；静态系统层模板（内嵌 G6 负面清单五条 + G3 语言卫生）；U1 意图归一模板；U2 三类事件模板（issue_request / recognition / clarification，zh/en few-shot 各 3 例）；目录与命名规范文档。
+- **涉及目录**：`packages/prompts/`
+- **验收标准**：loader 单测（版本解析、缺件报错）；断言渲染后的 system 层包含负面清单全部五条。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T03: 草稿域与会话状态机
+- **开发目标**：实现 P5 草稿私域与 2.3 会话状态机。
+- **输入**：技术方案 2.3、5.5 条目 4；E1-T01（草稿 Redis 库）、E1-T03（状态枚举）。
+- **输出**：草稿存取模块（独立逻辑库、TTL 72h、取消硬删）；状态机 IDLE / DRAFT_PENDING / CONFIRM_PENDING 及转移函数；DRAFT_PENDING 冲突规则（「补充到当前草稿 / 另起新事项」询问载荷）。
+- **涉及目录**：`apps/worker/state/`
+- **验收标准**：状态转移全覆盖单测；取消后草稿 key 不存在（G4 前置用例）；同成员第二份草稿被冲突规则拦截。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T04: U1 语境组装与检索
+- **开发目标**：实现意图归一与 FKB 检索，供草稿生成引用真实条目。
+- **输入**：技术方案 5.1-U1、5.3、P8；E2-T01、E2-T02；E1-T04（fkb 表）。
+- **输出**：意图归一（gen-light，非规范语言转写为规范语言检索句）；pgvector top-8 检索 + pg_trgm 兜底（恒带 space_id）；线程历史与语言配置装配；`infra/scripts/seed.py` 扩展——写入示例 FKB 条目、嵌入、machine_draft 译文、对在职雇员的 consensus_state 行。
+- **涉及目录**：`apps/worker/orchestrator/`, `infra/scripts/`
+- **验收标准**：集成测试：输入「厨房」检索命中种子中的台面标准条目并携带 entry_id。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T05: U2 草稿生成与 Guard
+- **开发目标**：实现结构化草稿生成及其守护层。
+- **输入**：技术方案 5.1-U2、5.4、3.4-G3；E2-T02、E2-T04。
+- **输出**：草稿生成任务（gen-main → DraftOutput JSON Schema 强校验，失败重试一次后降级为人工提示话术）；G3 结构化字段黑名单校验；草稿正文 800 字符上限（4.2 通道约束的生成侧落点）；tone_flags 仅回传发送者、不落库。
+- **涉及目录**：`apps/worker/orchestrator/`
+- **验收标准**：非法结构输出被拦截并降级；含评价性标签的结构化字段被 Guard 拒绝；合规样例生成通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T06: 草稿下发与修改循环
+- **开发目标**：把草稿以「全文 + 三按钮」形式回发起人，并支持修改再生成。
+- **输入**：技术方案 6-F1 步骤 5–7b、4.3；E2-T03、E2-T05、E1-T08。
+- **输出**：草稿下发（会话窗内 free-form，reply buttons：发送/修改/取消）；「修改」分支：收集补充输入 → 合并上下文 → 重新走 E2-T05 生成；DRAFT_PENDING 冲突询问的实际下发。
+- **涉及目录**：`apps/worker/orchestrator/`
+- **验收标准**：桩环境走通 生成草稿 → 修改 → 二次下发；按钮 payload 与 pywa 契约测试通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T07: 回调快路径与发送闸门签发
+- **开发目标**：实现 api 侧按钮回调路由与 confirmation_token 签发（G6 条目 1 的签发端）。
+- **输入**：技术方案 5.5 条目 1、6-F1 步骤 7；E1-T07、E2-T03、E1-T03（token 工具）。
+- **输出**：回调处理：取消 = DEL 草稿 + 状态复位；修改 = 入队再生成；发送 = 签发 ConfirmationToken + 入队 deliver 任务；deliver 签发动作写 audit_log。
+- **涉及目录**：`apps/api/channel/`
+- **验收标准**：三分支单元测试通过；token 载荷绑定 draft_id / member_id / 时间窗，篡改与过期均校验失败。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T08: deliver 事务与即时翻译
+- **开发目标**：实现出站唯一入口 deliver（G6 条目 1 的校验端）与窗内送达。
+- **输入**：技术方案 5.5、5.7（即时翻译层）、6-F1 步骤 7c–8；E2-T07、E1-T06。
+- **输出**：worker deliver 任务：token 校验（缺失/无效即抛错并告警）→ 事务写 communication_event + event_content（双语）+ message_delivery → 窗内 free-form 文字送达雇员；U3 即时翻译任务（本 Task 术语表参数为空，冻结资产复用属 E3-T06 范围；窗外模板路径属 E3-T07 范围）。
+- **涉及目录**：`apps/worker/deliver/`, `apps/worker/translate/`
+- **验收标准**：「无 token 不可发送」用例通过；成功路径三表数据一致的事务测试通过；送达文本为目标语言。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E2-T09: F1 文本链路 E2E
+- **开发目标**：以 fixtures 回放固化 F1 文本闭环与 G4 无痕用例。
+- **输入**：E2-T01 ~ E2-T08 全部。
+- **输出**：端到端测试套件：入站文本 → 草稿 → 确认 → 送达 → 事件状态推进；「取消后无痕」（Redis 无 key、库无行、audit 无内容泄露）；append-only 断言（对已送达内容改写失败）。
+- **涉及目录**：`tests/e2e/`
+- **验收标准**：E2E 套件在 CI 全绿并纳入必过检查。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+## Epic 3：语音链路、对称沟通与译文资产（对应里程碑 M2）
+
+**目标**：补齐语音入出站与确认环、F2 雇员镜像链路、U4 三强度理解确认、译文资产复用与冻结、模板注册与窗外送达。Epic 结束时对称 HITL 全量可用，红线条目情景题可在真机作答。
+**涉及核心目录**：`apps/worker/speech/`, `apps/worker/orchestrator/`, `apps/worker/translate/`, `apps/worker/channel/`, `apps/api/channel/`, `infra/templates/`
+
+### E3-T01: 语音 Provider 与 ASR 确认环
+- **开发目标**：实现 SpeechProvider 抽象、Whisper ASR 与「先确认文字稿再翻译」的确认环。
+- **输入**：技术方案 5.6、产品规则「确认对象是本人语言文稿」；E2-T06。
+- **输出**：`SpeechProvider` 接口（asr/tts）；Whisper 实现（language hint = 成员首选语言 + auto 兜底 + 置信度阈值）；WA 媒体下载；低置信度重录话术；确认后的文字稿接入既有草稿流水线（F1 语音形态）。
+- **涉及目录**：`apps/worker/speech/`
+- **验收标准**：语音 fixture → 文字稿回发 → 确认 → 草稿生成 的链路测试通过；低置信度触发重录分支。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T02: TTS 与出站语音
+- **开发目标**：实现 Azure TTS 与送达内容的语音播报。
+- **输入**：技术方案 5.6、4.3；E3-T01、E2-T08。
+- **输出**：Azure TTS 实现（音色按语言映射，本 Task 覆盖 zh/en）；音频上传与 audio 消息发送；按成员配置控制播报（雇员侧默认开启）。
+- **涉及目录**：`apps/worker/speech/`, `apps/worker/channel/`
+- **验收标准**：送达同时产生文字与音频消息（桩断言）；关闭配置后仅文字。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T03: F2 雇员镜像链路
+- **开发目标**：把流水线按发起者角色参数化，跑通雇员 → 雇主方向。
+- **输入**：技术方案 6-F2；E3-T01、E2-T05 ~ E2-T08。
+- **输出**：流水线 initiator 角色参数化（方向、语言对反转）；U3 文化注释输出位（可选附注给雇主）；F2 场景 few-shot（含雇员提问语料）。
+- **涉及目录**：`apps/worker/orchestrator/`, `packages/prompts/`
+- **验收标准**：E2E：雇员语音提问 → 本人确认 → 雇主收到译文与注释；两方向共用同一 deliver 闸门（无第二条发送路径）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T04: 确认任务服务（U4）
+- **开发目标**：实现按条目级别派生的三强度理解确认构建与下发。
+- **输入**：技术方案 5.1-U4、产品 3.3 强度表、4.3 交互映射；E2-T08、E2-T04（种子条目）。
+- **输出**：confirmation_task 构建器（read_receipt / option 按钮 / scenario 列表单选）；任务落库；随送达下发；安全红线情景题 payload 生成。
+- **涉及目录**：`apps/worker/orchestrator/`
+- **验收标准**：三种强度均可构建并下发；红线条目自动使用情景题级。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T05: 确认回调与状态推进
+- **开发目标**：处理确认响应，推进事件与共识状态。
+- **输入**：技术方案 6-F1 步骤 9–10；E3-T04、E1-T06。
+- **输出**：api 回调处理：任务响应 → confirmation_task 状态 → 事件 responded / understood / closed；条目关联任务完成时更新 consensus_state（informed → understood，记录 method 与 evidence_event_id）。
+- **涉及目录**：`apps/api/channel/`
+- **验收标准**：种子条目用例：情景题答对后 consensus_state=understood 且证据事件可追溯。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T06: 译文资产复用与冻结
+- **开发目标**：实现 U3 完整版——资产优先、术语约束、首确即冻、红线回译。
+- **输入**：技术方案 5.7、5.1-U3；E3-T05、E2-T08。
+- **输出**：deliver 前的 fkb_translation / phrase_asset 匹配（命中置 reused_frozen=true 逐字复用）；LLM 翻译注入空间冻结译文对作术语表；首次 understood 触发译文冻结钩子（记录 frozen_by_event_id）；safety_redline 内容附回译给发送方。
+- **涉及目录**：`apps/worker/translate/`
+- **验收标准**：同一条目二次送达逐字复用冻结译文；红线消息回译存在；术语一致性断言通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E3-T07: 模板注册表与窗外送达
+- **开发目标**：实现主动消息白名单的通道侧硬约束与 24h 窗外模板路径。
+- **输入**：技术方案 4.2、5.5 条目 5；E2-T08、E1-T08（最近入站时间）。
+- **输出**：`infra/templates/registry.yaml`（T0–T4 × zh/en，tl/id 槽位留待 E6-T01 填充）；outbound_type 枚举与注册表一致性校验；24h 窗口判定；T1 送达 / T2 确认请求的模板发送路径；超出模板变量长度的内容拒发保护；T0 同意模板接入 E1-T09 绑定流程。
+- **涉及目录**：`infra/templates/`, `apps/worker/channel/`
+- **验收标准**：窗口外送达自动走 T1（桩断言模板名与变量）；未注册的出站类型发送被拒并告警。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+## Epic 4：FKB 生命周期、导入与控制台（对应里程碑 M3）
+
+**目标**：实现 FKB 条目全生命周期、四份真实文档的冷启动导入、U5 沉淀提议，以及控制台（鉴权、FKB 管理、导入向导、译文资产、共识矩阵）。Epic 结束时冷启动导入验收达标（人工确认后 ≥80% 直接入库）。
+**涉及核心目录**：`apps/api/routers/`, `apps/api/auth/`, `apps/api/domain/`, `apps/worker/importer/`, `apps/worker/orchestrator/`, `apps/console/`
+
+### E4-T01: 控制台鉴权与基础 API
+- **开发目标**：实现雇主控制台登录与空间基础管理接口。
+- **输入**：技术方案 7.2；E1-T05、E1-T06、E1-T08（发码经出站客户端）。
+- **输出**：`POST /auth/otp`、`POST /auth/verify`（OTP 经 WhatsApp 下发，worker 发码任务）；space / members / episodes / audit(只读) 路由；OpenAPI 文档生成。
+- **涉及目录**：`apps/api/routers/`, `apps/api/auth/`
+- **验收标准**：OTP 全流程集成测试通过；未授权访问 401；audit 只读（写方法 405）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T02: FKB 生命周期域服务
+- **开发目标**：实现条目 提议 → 发布 → 修订 → 退役 与发布钩子。
+- **输入**：技术方案 3.2 第 7/8/10 项、5.3（嵌入重算）、6-F3；E3-T04（确认任务）、E3-T06（译文层）。
+- **输出**：版本化发布/修订服务（修订=新版本、旧版留痕、parent_id 链）；发布钩子：各语言 machine_draft 译文生成 + 嵌入重算 + 在职雇员 consensus_state=informed + 按级别触发理解确认任务；退役状态处理。
+- **涉及目录**：`apps/api/domain/`, `apps/worker/tasks/`
+- **验收标准**：发布后钩子三件套断言（译文/嵌入/共识行）；修订产生新版本且旧版可查。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T03: FKB 管理 API
+- **开发目标**：暴露条目、译文、共识矩阵的控制台接口。
+- **输入**：技术方案 7.2；E4-T01、E4-T02。
+- **输出**：entries CRUD / publish / revise 路由；translations 查看与人工修订（冻结态改动强制走新版本）；consensus 矩阵查询（条目 × 雇员 × 状态枚举，无任何聚合分值字段）。
+- **涉及目录**：`apps/api/routers/`
+- **验收标准**：路由测试全绿；矩阵响应仅含枚举与时间戳，无数值型评价字段（G1/G3 断言）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T04: 冷启动导入流水线
+- **开发目标**：实现现有四份真实文档到 FKB 草案的解析与审核提交。
+- **输入**：技术方案 5.8；E2-T01（gen-main）、E4-T02（发布复用）。
+- **输出**：上传接口与导入 job（docx: python-docx；pdf: docling → 结构化抽取为条目草案数组，含 layer/level/canonical_text/reason 建议）；草案存储与逐条审核提交接口；四份真实文档作为测试夹具入库 `apps/worker/importer/fixtures/`。
+- **涉及目录**：`apps/worker/importer/`, `apps/api/routers/`
+- **验收标准**：夹具文档跑出草案且必填字段完整率断言通过；审核提交后经 E4-T02 发布成功。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T05: U5 沉淀提议
+- **开发目标**：把已解决的澄清结晶为条目提议并经雇主确认入库。
+- **输入**：技术方案 5.1-U5、6-F3；E3-T07（T4 模板）、E4-T02。
+- **输出**：澄清事件闭环钩子的可入库性判定（gen-light）；条目草案生成；T4 推送雇主（按钮：入库/修改/忽略，一次一条）；「入库」复用发布流。
+- **涉及目录**：`apps/worker/orchestrator/`
+- **验收标准**：E2E：模拟澄清闭环 → 雇主收到 T4 → 接受后条目发布且雇员收到理解确认。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T06: 控制台脚手架
+- **开发目标**：建立 Next.js + Refine 管理面基座。
+- **输入**：技术方案 7.3、P6；E4-T01。
+- **输出**：控制台工程（Refine data provider 对接 Console API）；OTP 登录页；布局与七页导航骨架；审计只读页（首个完整页面）；console 构建接入 CI。
+- **涉及目录**：`apps/console/`, `.github/workflows/`
+- **验收标准**：登录后可浏览审计页；console build 纳入 CI 且绿。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T07: 控制台 FKB 条目管理与导入向导
+- **开发目标**：实现条目管理页与导入向导页。
+- **输入**：E4-T03、E4-T04、E4-T06。
+- **输出**：条目列表/编辑/发布/修订页面；导入向导（上传 → 解析进度 → 逐条审核编辑 → 批量发布）。
+- **涉及目录**：`apps/console/`
+- **验收标准**：通过向导把夹具文档条目全流程发布成功（对接真实 API 的集成演练）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E4-T08: 控制台译文资产与共识矩阵页
+- **开发目标**：实现译文资产管理页与共识状态矩阵页。
+- **输入**：E4-T03、E4-T06。
+- **输出**：译文资产页（按条目/语言查看，machine_draft 修订，冻结态修订触发新版本提示）；共识状态矩阵页（条目 × 雇员，单元格渲染状态枚举）。
+- **涉及目录**：`apps/console/`
+- **验收标准**：冻结态修订走新版本流程；矩阵渲染与 API 数据一致；页面无任何统计图表元素（7.3 边界）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+## Epic 5：周期总结、培训包与共享导出（对应里程碑 M4）
+
+**目标**：实现 U6 周/月总结（HITL 确认）、双语 PDF 导出与 T3 送达、F5 入职培训包、G5 定向共享、G4 归档与雇员导出，及对应控制台页面。Epic 结束时月总结 PDF 可交付线下中介流程，新周期培训包全流程可演练。
+**涉及核心目录**：`apps/worker/tasks/`, `apps/worker/export/`, `apps/api/routers/`, `apps/console/`, `packages/prompts/`
+
+### E5-T01: U6 周期总结任务
+- **开发目标**：实现定时总结起草与雇主 HITL 确认。
+- **输入**：技术方案 5.1-U6、6-F4、产品 3.5（结构锁定）；E2-T03/T06/T07（复用草稿确认机制）、E3-T07（T3 槽位）。
+- **输出**：arq cron（周日/月末）；四段固定结构生成（已改善→认可→进行中→需注意；认可为空时向雇主提示补充、不虚构）；summary 落库；总结草稿经既有确认机制推雇主确认后写双方域。
+- **涉及目录**：`apps/worker/tasks/`, `packages/prompts/`
+- **验收标准**：造数周期跑出结构完整总结；「认可空」分支触发提示；确认后 status=confirmed。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E5-T02: PDF 导出与 T3 送达
+- **开发目标**：实现月总结双语 PDF 的生成、存储与送达。
+- **输入**：技术方案 6-F4、4.3（document 消息）；E5-T01。
+- **输出**：WeasyPrint 双语月总结模板（四语字体嵌入验证）；OSS 上传与 export_ref 回写；T3 模板 + document 消息送达双方；导出物供控制台下载。
+- **涉及目录**：`apps/worker/export/`
+- **验收标准**：产出 PDF 中 zh/en/tl/id 字符渲染正常；送达桩断言通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E5-T03: F5 入职培训包
+- **开发目标**：实现培训包切片、按日推送、逐条确认与打印视图。
+- **输入**：技术方案 6-F5、3.2 第 15 项；E4-T02（consensus 初始化）、E3-T04/T05（确认机制）、E5-T02（打印复用）。
+- **输出**：onboarding_plan 切片服务（红线 D1 / 硬性 W1 / 偏好渐进，day_offset 排程）；会话内按日逐条推送与确认推进；进度聚合读取（不存事实副本）；打印件生成（复用导出模板）；计划管理端点。
+- **涉及目录**：`apps/worker/tasks/`, `apps/api/routers/`
+- **验收标准**：新周期演练：初始化 uninformed → 按日推送 → 全部条目 understood；打印件生成成功。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E5-T04: 定向共享（G5）
+- **开发目标**：实现共享授权与「共享动作留痕」的原子事务。
+- **输入**：技术方案 3.4-G5、7.2；E1-T06（agency 视角谓词）。
+- **输出**：`POST /shares`：事务内写 share_grant + 双方可见 system 通知事件，缺一回滚；agency 视角访问校验（仅命中对象：月总结与被共享线程）。
+- **涉及目录**：`apps/api/`
+- **验收标准**：事务任一步失败整体回滚的测试通过；agency 读取未共享对象被拒。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E5-T05: 归档与雇员导出（G4）
+- **开发目标**：实现周期归档端点与雇员相关记录导出包。
+- **输入**：技术方案 3.4-G4、7.2；E1-T04（归档触发器已在库层）、E5-T02（导出基建）。
+- **输出**：`POST /episodes/{id}/archive`；`POST /export/helper/{member_id}` 导出 job（与该雇员相关的事件、共识、总结 → JSON + PDF 包，OSS 存储）。
+- **涉及目录**：`apps/api/routers/`, `apps/worker/export/`
+- **验收标准**：归档后关联写入被拒用例通过；导出包内容完整性断言（抽样比对库内记录）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E5-T06: 控制台总结 / 共享 / 导出页
+- **开发目标**：补齐控制台剩余三页。
+- **输入**：E5-T01/T02/T04/T05、E4-T06。
+- **输出**：总结页（列表、确认、PDF 下载）；共享授权页（发起与留痕展示）；雇员导出触发页。
+- **涉及目录**：`apps/console/`
+- **验收标准**：三页对接真实 API 全流程可用；控制台七页齐备且不超出 7.3 边界。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+## Epic 6：多语启用、治理加固与部署试点（对应里程碑 M5）
+
+**目标**：启用 tl/id、建立 AI 评测回归门与治理符合性套件、补齐观测与成本记账、完成 PDPA 同意与删除流程、生产部署与试点开通。Epic 结束即满足 M5 验收：治理用例全绿、可支撑试点运行一个完整周总结周期。
+**涉及核心目录**：`packages/prompts/`, `infra/`, `tests/governance/`, `apps/worker/`, `apps/api/`, `.github/workflows/`, `docs/`
+
+### E6-T01: tl / id 语言启用
+- **开发目标**：把菲律宾语与印尼语接入全链路。
+- **输入**：技术方案 D4、5.6、4.2；E3-T07（模板槽位）、E2-T02。
+- **输出**：U1/U2/翻译模板的 tl/id few-shot；`infra/templates/registry.yaml` 补齐 T0–T4 × tl/id；TTS 音色映射（fil-PH / id-ID）；语言集配置端到端验证。
+- **涉及目录**：`packages/prompts/`, `infra/templates/`, `apps/worker/speech/`
+- **验收标准**：id 与 tl 各完整跑通一次 F1（桩或真机）；模板注册一致性校验通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T02: AI 评测集与回归门
+- **开发目标**：建立 golden set 与 prompt 变更的 CI 回归门。
+- **输入**：技术方案 10.4；E6-T01、E2-T02。
+- **输出**：每语言 ≥30 条 golden set（覆盖三类事件，含中英混与 Taglish 混语样本）；judge 评测 runner（具体性、共识引用正确性、译文术语一致性、G3 违规率）；基线分数落盘；CI 门：prompts 目录变更必须过评测。
+- **涉及目录**：`packages/prompts/evals/`, `.github/workflows/`
+- **验收标准**：基线报告生成；构造一次降质 prompt 变更，CI 被评测门阻断。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T03: 治理符合性套件
+- **开发目标**：把 3.4 映射表固化为发布门槛级测试。
+- **输入**：技术方案 3.4、10.3；E2-T09、E5-T04（既有用例聚合）。
+- **输出**：`tests/governance/` 命名用例：G1 迁移静态检查脚本（关键词扫描 geo/score/fine/duration 语义对象）、G2 越权与不可变、G4 取消无痕与归档只读、G5 事务原子、G6 无 token 不可发 + 出站类型枚举全覆盖；CI 设为必过。
+- **涉及目录**：`tests/governance/`, `infra/scripts/`, `.github/workflows/`
+- **验收标准**：套件全绿；构造一条含违禁列名的迁移，CI 被 G1 检查阻断。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T04: 可观测性与成本记账
+- **开发目标**：落实第 9 节 SLO 支撑与告警。
+- **输入**：技术方案 9；E1-T05（日志基座）、E2-T01（成本标注）。
+- **输出**：trace_id 贯穿校验（webhook→worker→deliver 单链演示）；SLS 日志投递配置；模板发送成功率与号码质量评级 webhook 告警；每空间月度 LLM 成本报表 job。
+- **涉及目录**：`apps/api/`, `apps/worker/`, `infra/`
+- **验收标准**：单条链路 trace 三段贯通；告警规则配置就位并可触发测试事件；成本报表按 space 产出。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T05: PDPA 同意与删除流程
+- **开发目标**：完备同意告知与成员数据删除。
+- **输入**：技术方案 8（PDPA 行）；E1-T09、E3-T07（T0）、E5-T05（归档/清理基建）。
+- **输出**：T0 同意流程完备（四语披露文案配置、同意留痕结构化）；成员数据删除 job（归档 + 媒体清理 + 向量索引清理）。
+- **涉及目录**：`apps/worker/handlers/`, `infra/templates/`
+- **验收标准**：同意记录可按成员查询；删除后媒体、嵌入、可检索内容清理断言通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T06: 生产部署与运行手册
+- **开发目标**：建立生产发布路径与运维基线。
+- **输入**：技术方案 1（部署行）、P7；E1-T01、E1-T02。
+- **输出**：生产 compose 与 env 模板（阿里云新加坡：RDS/Tair/OSS 接入位）；部署 workflow（构建 → 推镜像 → 部署 staging/prod）；备份策略配置（PG 备份；草稿库无持久化的显式声明）；`docs/RUNBOOK.md`；冒烟脚本。
+- **涉及目录**：`infra/`, `.github/workflows/`, `docs/`
+- **验收标准**：staging 一键部署成功且冒烟脚本通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E6-T07: 试点开通与验收清单
+- **开发目标**：提供试点户开通工具与 M5 验收清单。
+- **输入**：技术方案 11-M5、QT4；E6-T01 ~ E6-T06。
+- **输出**：`infra/scripts/onboard_space.py`（建空间 → 成员绑定引导 → 文档导入引导 → 培训包初始化的交互式 CLI）；`docs/PILOT_CHECKLIST.md`（对齐 M5 验收：治理套件全绿、试点运行一个完整周总结周期）；告警阈值定稿。
+- **涉及目录**：`infra/scripts/`, `docs/`
+- **验收标准**：使用 CLI 在 staging 完成一户全新开通演练，走通 F1/F2/F5 各一次。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+# 开发顺序与执行指令
+
+1. 严格按照 E1 → E2 → E3 → E4 → E5 → E6 的顺序开发。
+2. Claude Code 每次仅允许完成一个 Task。
+3. 完成后更新本文件中的 Task 状态。
+4. 更新完毕后，立即停止开发，等待人类下达下一次指令。

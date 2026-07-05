@@ -1,0 +1,10 @@
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "apps/worker",
+  "packages/schemas",
+  "packages/prompts",
+]
+
+[tool.uv]
+package = false

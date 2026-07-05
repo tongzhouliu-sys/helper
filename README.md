@@ -1,0 +1,40 @@
+# AI 家庭协作沟通平台
+
+WhatsApp 优先的家庭雇佣沟通与共识沉淀平台。产品与技术依据见：
+
+- 《家庭协作沟通平台_产品架构方案_V1.0.md》
+- 《家庭协作沟通平台_技术开发方案_V1.0.md》
+- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) —— 唯一执行计划，开发前必读
+
+## 仓库结构
+
+```text
+apps/api        # FastAPI：WhatsApp 网关 + Console API + 发送闸门
+apps/worker     # arq：ASR/TTS/生成/翻译/总结/导入/导出任务
+apps/console    # Next.js + Refine 管理面（占位，E4-T06 建立）
+packages/schemas   # 跨进程共享的枚举、Pydantic 模型、token 契约
+packages/prompts   # 版本化 prompt 装配与各语言评测集
+infra/          # docker-compose、Alembic 迁移、CI、模板注册
+```
+
+## 前置依赖
+
+- [uv](https://docs.astral.sh/uv/)（Python 3.12 工具链与工作区管理）
+- Docker Desktop / Docker Engine（含 Compose v2，`docker compose version` 可用）
+
+## 本地一键环境
+
+```bash
+cp .env.example .env      # 按需修改端口与凭据
+make up                   # 启动 Postgres(pgvector) + Redis 主库 + Redis 草稿库，等待全部健康
+make check                # 同步 uv workspace，校验脚手架
+make down                 # 停止全部容器
+```
+
+`make up` 使用 `docker compose up -d --wait`，命令返回即代表全部容器已通过健康检查。
+
+## 关键约定
+
+- Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
+- Redis 主库（`redis-main`）承载队列、会话状态机、幂等去重，开启 AOF 持久化。
+- 业务表与库层约束见技术方案 3.2/3.3；治理规则 G1–G6 的工程化落点见技术方案 3.4，任何改动前必读。
