@@ -73,6 +73,16 @@ curl http://127.0.0.1:8000/health      # {"status": "ok"}
 
 **当前无法验证的部分**：本仓库没有真实 Meta WhatsApp Business 账号/Access Token，因此无法对 Meta 测试号做真实收发验证（技术方案 M0 验收项"测试号收发文本"）；等 QT3（WhatsApp 接入主体）落定并拿到测试号 + token 后再补验证。
 
+## 运行 apps/worker
+
+```bash
+uv run arq worker.main.WorkerSettings   # 需要 .env 中全部必填变量（见 .env.example）
+```
+
+启动时并行跑两套机制（§2.1/§2.3）：arq 自身的任务队列（本 Task 尚无业务任务，函数列表为空，占位供后续 U1–U7/ASR/TTS 等任务挂载）；以及一个常驻的 `inbox:{wa_id}` Stream 分发器——按 `inbox:*` 发现活跃成员，每个成员各起一个消费任务，同一成员内严格 FIFO（用 Redis consumer group 顺序 XREADGROUP + 处理完再 XACK 保证），不同成员之间并行；每次消费都会刷新 `member:last_inbound:{wa_id}`。
+
+`worker.outbound.OutboundClient` 封装 `pywa_async.WhatsApp`，把发送结果分类为 sent/failed_transient/failed_permanent/failed_unknown（依据 pywa 异常的 `is_transient`），映射到 `message_delivery.status`（仅 sent/failed，粒度按 §3.3）后由 `worker.delivery.record_delivery()` 写库。`worker.tasks.echo_handler` 是 M0 冒烟专用任务（收文本回文本），不产生 communication_event/message_delivery——真实业务流水线从 E2 起才落表；`echo_handler` 同样受限于没有真实 Meta 账号，只能用 mock 客户端验证逻辑，无法验证与 Meta 测试号的真实收发。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。

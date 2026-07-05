@@ -3,7 +3,18 @@ name = "household-worker"
 version = "0.1.0"
 description = "arq worker process: asr/tts/generate/translate/summarize/import/export tasks"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  "arq>=0.26",
+  "pywa>=2.7",
+  "sqlalchemy[asyncio]>=2.0",
+  "psycopg[binary]>=3.2",
+  "redis>=5.2",
+  "pydantic-settings>=2.6",
+  "household-schemas",
+]
+
+[tool.uv.sources]
+household-schemas = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
