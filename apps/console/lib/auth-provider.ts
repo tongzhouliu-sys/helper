@@ -45,6 +45,9 @@ export const authProvider: AuthProvider = {
 
   getIdentity: async () => {
     const token = getToken();
-    return token ? { id: "console-owner" } : null;
+    // The console session is the employer (owner); role drives the E8-T01
+    // landing split. Helper/agency Web identities arrive with the cookie
+    // session wiring; agency is refused entry (lib/roles).
+    return token ? { id: "console-owner", role: "owner" } : null;
   },
 };

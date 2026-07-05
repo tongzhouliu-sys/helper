@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "workbench": "工作台",
+    "inbox": "收件箱",
+    "admin": "管理"
+  },
+  "workbench": {
+    "title": "沟通工作台",
+    "compose": "撰写",
+    "timeline": "时间线",
+    "todo": "待办",
+    "summaries": "总结"
+  },
+  "helper": {
+    "inbox": "收件箱",
+    "record": "录音撰写",
+    "tasks": "待确认",
+    "standards": "我的家庭标准",
+    "records": "我的记录",
+    "settings": "设置"
+  },
+  "access": {
+    "denied": "本账号无 Web 访问权限"
+  }
+}

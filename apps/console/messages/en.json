@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "workbench": "Workbench",
+    "inbox": "Inbox",
+    "admin": "Admin"
+  },
+  "workbench": {
+    "title": "Communication workbench",
+    "compose": "Compose",
+    "timeline": "Timeline",
+    "todo": "To-do",
+    "summaries": "Summaries"
+  },
+  "helper": {
+    "inbox": "Inbox",
+    "record": "Record",
+    "tasks": "To confirm",
+    "standards": "My family standards",
+    "records": "My records",
+    "settings": "Settings"
+  },
+  "access": {
+    "denied": "This account has no Web access"
+  }
+}

@@ -5,6 +5,7 @@ import routerProvider from "@refinedev/nextjs-router/app";
 import { usePathname } from "next/navigation";
 import { authProvider } from "@/lib/auth-provider";
 import { dataProvider } from "@/lib/data-provider";
+import { I18nProvider } from "@/lib/i18n";
 
 /**
  * Seven console pages (§7.3 P6 boundary — exactly these, no dashboard/
@@ -36,14 +37,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
   usePathname();
 
   return (
-    <Refine
-      routerProvider={routerProvider}
-      dataProvider={dataProvider}
-      authProvider={authProvider}
-      resources={resources}
-      options={{ syncWithLocation: true, warnWhenUnsavedChanges: true }}
-    >
-      {children}
-    </Refine>
+    <I18nProvider>
+      <Refine
+        routerProvider={routerProvider}
+        dataProvider={dataProvider}
+        authProvider={authProvider}
+        resources={resources}
+        options={{ syncWithLocation: true, warnWhenUnsavedChanges: true }}
+      >
+        {children}
+      </Refine>
+    </I18nProvider>
   );
 }

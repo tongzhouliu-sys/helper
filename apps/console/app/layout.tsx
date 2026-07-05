@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
+import { RegisterServiceWorker } from "@/lib/pwa/register-sw";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -17,6 +18,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "家庭协作沟通平台 控制台",
   description: "Household coordination platform — employer console",
+  manifest: "/manifest.json",
 };
 
 // Every page needs a live session check (Refine's router bindings read
@@ -33,6 +35,7 @@ export default function RootLayout({
   return (
     <html lang="zh">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+        <RegisterServiceWorker />
         <Providers>{children}</Providers>
       </body>
     </html>

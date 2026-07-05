@@ -1,6 +1,6 @@
 "use client";
 
-import { ConsoleShell } from "../components/console-shell";
+import { ConsoleShell } from "@/app/components/console-shell";
 
 /** Nav skeleton for now — full space-config editing (GET/PATCH /space)
  * lands with a later console task. */

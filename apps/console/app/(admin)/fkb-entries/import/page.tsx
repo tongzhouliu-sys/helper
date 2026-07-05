@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api-client";
-import { ConsoleShell } from "../../components/console-shell";
+import { ConsoleShell } from "@/app/components/console-shell";
 
 type Step = "upload" | "processing" | "review" | "done";
 

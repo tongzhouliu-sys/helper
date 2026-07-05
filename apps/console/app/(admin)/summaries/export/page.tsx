@@ -3,7 +3,7 @@
 import { useCustomMutation, useList } from "@refinedev/core";
 import Link from "next/link";
 import { useState } from "react";
-import { ConsoleShell } from "../../components/console-shell";
+import { ConsoleShell } from "@/app/components/console-shell";
 
 interface MemberRow {
   id: string;

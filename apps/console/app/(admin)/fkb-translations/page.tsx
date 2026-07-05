@@ -2,7 +2,7 @@
 
 import { useCustomMutation, useList } from "@refinedev/core";
 import { useState } from "react";
-import { ConsoleShell } from "../components/console-shell";
+import { ConsoleShell } from "@/app/components/console-shell";
 
 interface TranslationRow {
   id: string;

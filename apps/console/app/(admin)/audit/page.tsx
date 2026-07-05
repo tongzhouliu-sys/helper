@@ -1,7 +1,7 @@
 "use client";
 
 import { useList } from "@refinedev/core";
-import { ConsoleShell } from "../components/console-shell";
+import { ConsoleShell } from "@/app/components/console-shell";
 
 interface AuditLogRow {
   id: string;
