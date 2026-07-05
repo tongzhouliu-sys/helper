@@ -87,6 +87,7 @@ export interface CommApi {
   listThreads(): Promise<ThreadSummary[]>;
   listThreadEvents(threadId: string): Promise<EventView[]>;
   listTasks(): Promise<TaskView[]>;
+  respondTask(taskId: string, responseId: string): Promise<{ status: string }>;
   respondProposal(proposalId: string, decision: ProposalDecision): Promise<void>;
   markRead(eventId: string): Promise<void>;
   createTextDraft(text: string, eventType: EventType): Promise<{ draft_id: string }>;
@@ -105,6 +106,11 @@ export const commApi: CommApi = {
   listThreads: () => commFetch("/comm/threads"),
   listThreadEvents: (threadId) => commFetch(`/comm/threads/${threadId}/events`),
   listTasks: () => commFetch("/comm/tasks"),
+  respondTask: (taskId, responseId) =>
+    commFetch(`/comm/tasks/${taskId}/respond`, {
+      method: "POST",
+      body: JSON.stringify({ response_id: responseId }),
+    }),
   respondProposal: (proposalId, decision) =>
     commFetch(`/comm/proposals/${proposalId}/respond`, {
       method: "POST",
