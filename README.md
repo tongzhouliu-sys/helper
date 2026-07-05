@@ -97,6 +97,20 @@ uv run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id 6598
 
 `worker.llm.client.LLMClient` 用 `openai` SDK 指向网关（OpenAI 兼容协议），超时/重试直接复用 SDK 内建机制；每次调用都在日志中带 `space_id`（同时作为 OpenAI `user` 字段透传给 LiteLLM 用于按空间计费）。真实调用需要 `ANTHROPIC_API_KEY`/`EMBED_BASE`/`EMBED_API_KEY`（本仓库没有真实凭据，无法验证真实供应商调用；`apps/worker/tests/llm/` 用 stub 响应验证三个逻辑模型的调用契约与日志标注，符合验收标准"测试可打桩"）。
 
+## Prompt 体系（`packages/prompts/`）
+
+版本化四层装配（技术方案 §5.4），目录与命名规范见 [packages/prompts/NAMING.md](packages/prompts/NAMING.md)：
+
+```python
+from prompts import PromptLoader
+
+loader = PromptLoader()
+assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_context="...")
+# assembled.full_text = 系统层 + 空间上下文层（调用方传入，非静态文件）+ 任务模板层 + few-shot 层
+```
+
+已有模板：静态系统层（内嵌 G6 负面清单五条 + G3 语言卫生，`test_rendered_system_layer_contains_all_five_g6_negative_list_items` 断言渲染后仍完整存在）；U1 意图归一任务模板（语言无关，无 few-shot 层）；U2 三类事件（issue_request/recognition/clarification）任务模板 + zh/en 各 3 例 few-shot。版本号一律三段式 semver；请求不存在的版本/语言/任务名一律抛 `PromptNotFoundError`，不做静默降级。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
