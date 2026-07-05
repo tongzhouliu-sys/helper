@@ -9,8 +9,8 @@ truth.
 """
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ARRAY, TIMESTAMP, Column, Date, Integer, MetaData, Table, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Column, Date, Integer, MetaData, Table, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 metadata = MetaData()
 
@@ -26,6 +26,20 @@ message_delivery = Table(
     Column("status", Text, nullable=False),
     Column("ts", TIMESTAMP(timezone=True), nullable=False),
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+event_content = Table(
+    "event_content",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("event_id", UUID(as_uuid=True), nullable=False),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("source_lang", Text, nullable=False),
+    Column("source_text", Text, nullable=False),
+    Column("translations", JSONB, nullable=False),
+    Column("media_refs", ARRAY(UUID(as_uuid=True)), nullable=False),
+    Column("reused_frozen", Boolean, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
 )
 
 member = Table(
