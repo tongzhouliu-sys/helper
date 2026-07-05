@@ -13,6 +13,7 @@ dev-dependencies = [
   "mypy>=1.13.0",
   "pytest>=8.3.0",
   "pre-commit>=4.0.0",
+  "alembic>=1.14.0",
 ]
 
 [tool.ruff]
@@ -35,4 +36,5 @@ testpaths = [
   "apps/worker/tests",
   "packages/schemas/tests",
   "packages/prompts/tests",
+  "infra/alembic/tests",
 ]

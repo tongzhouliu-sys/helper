@@ -38,13 +38,23 @@ make down                 # 停止全部容器
 ```bash
 uv run ruff check .          # lint
 uv run ruff format --check . # 格式检查
-uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts
+uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic
 uv run pytest                # 单元测试
 uv run pre-commit install    # 安装 git hook（首次）
 uv run pre-commit run -a     # 手动跑全部 pre-commit 检查
 ```
 
 `make check` 等价于依次执行以上 ruff/mypy/pytest 步骤；GitHub Actions（`.github/workflows/ci.yml`）在 Postgres + Redis service 容器下跑同一套检查，PR 必须全绿。
+
+## 数据库迁移
+
+```bash
+uv run alembic -c infra/alembic/alembic.ini upgrade head    # 应用全部迁移
+uv run alembic -c infra/alembic/alembic.ini downgrade base  # 回滚到空库
+uv run alembic -c infra/alembic/alembic.ini revision -m "..."  # 新增迁移
+```
+
+连接串取自 `DATABASE_URL` 环境变量（`.env`/CI 均已配置）。`infra/alembic/tests/` 下的迁移与治理触发器测试需要连接真实 Postgres（含 pgvector）；连不上时会自动跳过而非失败，`make up` 或 CI 的 Postgres service 容器就绪后即可跑全。
 
 ## 关键约定
 

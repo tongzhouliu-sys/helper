@@ -3,7 +3,10 @@ name = "household-api"
 version = "0.1.0"
 description = "FastAPI process: WhatsApp channel adapter + Console API + send gate"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.2",
+]
 
 [build-system]
 requires = ["hatchling"]

@@ -62,7 +62,7 @@
 - **涉及目录**：`infra/alembic/`
 - **验收标准**：`upgrade head` / `downgrade base` 往返成功；触发器用例通过（对已送达内容 UPDATE/DELETE 被拒；archived 周期关联写入被拒）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 
