@@ -14,11 +14,16 @@ from arq.connections import RedisSettings
 from worker.importer.pipeline import run_fkb_import_job
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
+from worker.tasks.onboarding import run_create_onboarding_plan, run_push_onboarding_day
 from worker.tasks.summaries import run_cycle_summaries
 
 
 class WorkerSettings:
-    functions: list[Any] = [run_fkb_import_job]
+    functions: list[Any] = [
+        run_fkb_import_job,
+        run_create_onboarding_plan,
+        run_push_onboarding_day,
+    ]
     # Runs once daily; run_cycle_summaries itself decides whether today is a
     # weekly (Sunday) or monthly (month-end) boundary (§6-F4).
     cron_jobs = [cron(run_cycle_summaries, hour=1, minute=0)]

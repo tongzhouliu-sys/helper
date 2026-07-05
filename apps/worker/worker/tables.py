@@ -207,3 +207,15 @@ summary = Table(
     Column("created_at", TIMESTAMP(timezone=True), nullable=False),
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )
+
+onboarding_plan = Table(
+    "onboarding_plan",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("episode_id", UUID(as_uuid=True), nullable=False),
+    Column("slices", JSONB, nullable=False),
+    Column("progress", JSONB, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)

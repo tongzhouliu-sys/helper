@@ -434,7 +434,7 @@
 - **涉及目录**：`apps/worker/tasks/`, `apps/api/routers/`
 - **验收标准**：新周期演练：初始化 uninformed → 按日推送 → 全部条目 understood；打印件生成成功。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 

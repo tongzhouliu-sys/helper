@@ -31,7 +31,7 @@ _SECTION_LABELS = {
 }
 _SECTION_ORDER = ("improved", "recognition", "in_progress", "attention")
 
-_FONT_STACK = (
+FONT_STACK = (
     '"Noto Sans CJK SC", "Noto Sans", "Noto Sans Myanmar", '
     '"WenQuanYi Zen Hei", "DejaVu Sans", sans-serif'
 )
@@ -67,7 +67,7 @@ def build_summary_html(
 <html lang="zh">
 <head><meta charset="utf-8"><style>
   @page {{ size: A4; margin: 2cm; }}
-  body {{ font-family: {_FONT_STACK}; color: #222; line-height: 1.6; }}
+  body {{ font-family: {FONT_STACK}; color: #222; line-height: 1.6; }}
   h1 {{ font-size: 20px; border-bottom: 2px solid #444; padding-bottom: 6px; }}
   h2 {{ font-size: 15px; margin-top: 18px; color: #333; }}
   p {{ white-space: pre-wrap; }}
@@ -81,10 +81,10 @@ def build_summary_html(
 </html>"""
 
 
-def render_summary_pdf(html: str) -> bytes:
+def render_pdf(html: str) -> bytes:
     """HTML → PDF bytes. Imports WeasyPrint lazily (see module docstring);
-    raises ImportError with a clear message where the native libs are
-    absent."""
+    raises RuntimeError with a clear message where the native libs are
+    absent. Shared by every export view (summaries, onboarding print)."""
     try:
         import weasyprint  # type: ignore[import-untyped]  # noqa: PLC0415 — lazy, see docstring
     except OSError as exc:  # libpango/libcairo missing
@@ -93,3 +93,8 @@ def render_summary_pdf(html: str) -> bytes:
             "install them in the deployment image to render PDFs"
         ) from exc
     return bytes(weasyprint.HTML(string=html).write_pdf())
+
+
+def render_summary_pdf(html: str) -> bytes:
+    """Back-compat alias for the summary export path (§6-F4)."""
+    return render_pdf(html)

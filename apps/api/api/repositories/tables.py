@@ -184,6 +184,23 @@ summary = Table(
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )
 
+onboarding_plan = Table(
+    "onboarding_plan",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
+    Column(
+        "episode_id",
+        UUID(as_uuid=True),
+        ForeignKey("employment_episode.id"),
+        nullable=False,
+    ),
+    Column("slices", JSONB, nullable=False),
+    Column("progress", JSONB, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
 share_grant = Table(
     "share_grant",
     metadata,
