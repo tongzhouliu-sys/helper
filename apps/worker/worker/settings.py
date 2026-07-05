@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     llm_api_base: str = Field(alias="LITELLM_API_BASE")
     llm_api_key: str = Field(alias="LITELLM_MASTER_KEY")
 
+    #: Local export directory for the dev/test StorageProvider (§7 exports).
+    #: Production swaps LocalStorage for an OSS-backed provider at deploy
+    #: time (E6-T06); this path is only used by the LocalStorage backend.
+    export_dir: str = Field(default="/tmp/household-exports", alias="EXPORT_DIR")
+
 
 @lru_cache
 def get_settings() -> Settings:

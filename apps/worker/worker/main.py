@@ -11,6 +11,7 @@ from typing import Any
 from arq import cron
 from arq.connections import RedisSettings
 
+from worker.export.helper_export import run_helper_export
 from worker.importer.pipeline import run_fkb_import_job
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
@@ -23,6 +24,7 @@ class WorkerSettings:
         run_fkb_import_job,
         run_create_onboarding_plan,
         run_push_onboarding_day,
+        run_helper_export,
     ]
     # Runs once daily; run_cycle_summaries itself decides whether today is a
     # weekly (Sunday) or monthly (month-end) boundary (§6-F4).

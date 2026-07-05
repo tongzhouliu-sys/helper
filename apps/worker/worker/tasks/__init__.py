@@ -5,6 +5,7 @@ later tasks) alongside the always-on inbox Stream dispatcher (§2.1, §2.3).
 import asyncio
 import contextlib
 import logging
+from pathlib import Path
 from typing import Any
 
 from prompts import PromptLoader
@@ -12,6 +13,7 @@ from pywa_async import WhatsApp
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from worker.channel.templates import load_template_registry
+from worker.export.storage import LocalStorage
 from worker.handlers.dispatch import make_dispatch_handler
 from worker.llm.client import LLMClient
 from worker.outbound import OutboundClient
@@ -35,6 +37,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["prompt_loader"] = PromptLoader()
     ctx["wa_client"] = client
     ctx["template_registry"] = load_template_registry()
+    ctx["storage"] = LocalStorage(Path(settings.export_dir))
     handler = make_dispatch_handler(engine, outbound, settings)
     ctx["dispatcher_task"] = asyncio.create_task(run_dispatcher(ctx["redis"], handler))
     logger.info("worker started: arq job loop + inbox dispatcher running")
