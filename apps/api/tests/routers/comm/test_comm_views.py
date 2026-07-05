@@ -1,0 +1,227 @@
+"""Thread/task/read/self-view API (DEVELOPMENT_PLAN.md E7-T09): three-
+perspective visibility, cross-channel idempotent task response, and the
+G1/G3 field hygiene of /me/consensus (V1.1 §4). Needs Postgres + fakeredis.
+"""
+
+import re
+import uuid
+from typing import Any
+
+from api.auth.magic_link import issue_magic_link
+from api.auth.web_session import create_web_session
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+_NUMERIC_EVAL = re.compile(r"score|rating|grade|rank|duration|work_hours", re.IGNORECASE)
+
+
+async def _seed_graph(
+    engine: AsyncEngine, space_id: uuid.UUID, owner_id: uuid.UUID
+) -> dict[str, Any]:
+    ids = {
+        "helper1": uuid.uuid4(),
+        "helper2": uuid.uuid4(),
+        "ep1": uuid.uuid4(),
+        "ep2": uuid.uuid4(),
+        "t1": uuid.uuid4(),
+        "t2": uuid.uuid4(),
+        "t3": uuid.uuid4(),
+        "eventA": uuid.uuid4(),
+        "eventB": uuid.uuid4(),
+        "eventC": uuid.uuid4(),
+        "entry": uuid.uuid4(),
+        "task": uuid.uuid4(),
+    }
+    helper1_wa = f"wa-helper1-{ids['helper1']}"
+    async with engine.begin() as conn:
+        for mid, wa in (
+            (ids["helper1"], helper1_wa),
+            (ids["helper2"], f"wa-helper2-{ids['helper2']}"),
+        ):
+            await conn.execute(
+                text(
+                    "INSERT INTO member (id, space_id, role, preferred_language, wa_id, status) "
+                    "VALUES (:id, :space_id, 'helper', 'en', :wa, 'active')"
+                ),
+                {"id": mid, "space_id": space_id, "wa": wa},
+            )
+        for ep, helper in ((ids["ep1"], ids["helper1"]), (ids["ep2"], ids["helper2"])):
+            await conn.execute(
+                text(
+                    "INSERT INTO employment_episode "
+                    "(id, space_id, helper_member_id, start_date, status) "
+                    "VALUES (:id, :space_id, :helper, '2026-01-01', 'active')"
+                ),
+                {"id": ep, "space_id": space_id, "helper": helper},
+            )
+        for eid, tid, ep, vis in (
+            (ids["eventA"], ids["t1"], ids["ep1"], "both"),
+            (ids["eventB"], ids["t2"], ids["ep1"], "directed"),
+            (ids["eventC"], ids["t3"], ids["ep2"], "both"),
+        ):
+            await conn.execute(
+                text(
+                    "INSERT INTO communication_event "
+                    "(id, space_id, episode_id, thread_id, event_type, initiator_id, "
+                    " visibility, level, related_entries, state, delivered_at) "
+                    "VALUES (:id, :space_id, :ep, :tid, 'issue_request', :owner, "
+                    " :vis, 'hard_standard', ARRAY[]::uuid[], 'delivered', now())"
+                ),
+                {
+                    "id": eid,
+                    "space_id": space_id,
+                    "ep": ep,
+                    "tid": tid,
+                    "owner": owner_id,
+                    "vis": vis,
+                },
+            )
+        await conn.execute(
+            text(
+                "INSERT INTO fkb_entry (id, space_id, layer, level, canonical_text, reason, "
+                " source, version, status) VALUES (:id, :space_id, 'l2_standard', 'hard_standard', "
+                " '厨房台面每日擦拭', '防止油渍堆积', 'document_import', 1, 'published')"
+            ),
+            {"id": ids["entry"], "space_id": space_id},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO consensus_state (id, space_id, entry_id, helper_member_id, "
+                " episode_id, state) VALUES (:id, :space_id, :entry, :helper, :ep, 'informed')"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "space_id": space_id,
+                "entry": ids["entry"],
+                "helper": ids["helper1"],
+                "ep": ids["ep1"],
+            },
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO confirmation_task (id, space_id, member_id, event_id, entry_id, "
+                " strength, payload, state, created_at) VALUES (:id, :space_id, :member, :event, "
+                " :entry, 'option', CAST(:payload AS jsonb), 'pending', now())"
+            ),
+            {
+                "id": ids["task"],
+                "space_id": space_id,
+                "member": ids["helper1"],
+                "event": ids["eventA"],
+                "entry": ids["entry"],
+                "payload": '{"buttons": [{"id": "confirm_understood", "title": "明白"}]}',
+            },
+        )
+    ids["helper1_wa"] = helper1_wa
+    return ids
+
+
+def _login_owner(client: TestClient, wa_id: str) -> None:
+    client.post("/auth/otp", json={"wa_id": wa_id})
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    code = client.portal.call(redis.get, f"console_otp:{wa_id}").decode()
+    assert client.post("/auth/verify", json={"wa_id": wa_id, "code": code}).status_code == 200
+
+
+def _login_helper(client: TestClient, wa_id: str) -> None:
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    token = client.portal.call(issue_magic_link, redis, wa_id)
+    assert client.post("/auth/magic-link/consume", json={"token": token}).status_code == 200
+
+
+def _csrf(client: TestClient) -> dict[str, str]:
+    return {"X-CSRF-Token": client.cookies["web_csrf"]}
+
+
+def test_owner_sees_all_threads_helper_sees_only_their_own(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    owner_threads = {t["thread_id"] for t in client.get("/comm/threads").json()}
+    assert {str(ids["t1"]), str(ids["t2"]), str(ids["t3"])} <= owner_threads
+
+    # fresh client-side session for the helper (new cookies overwrite owner's).
+    _login_helper(client, str(ids["helper1_wa"]))
+    helper_threads = {t["thread_id"] for t in client.get("/comm/threads").json()}
+    assert str(ids["t1"]) in helper_threads
+    assert str(ids["t2"]) in helper_threads
+    assert str(ids["t3"]) not in helper_threads  # another helper's episode
+
+
+def test_agency_web_session_has_no_comm_access(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    space_id = seeded_owner["space_id"]
+    agency_id = uuid.uuid4()
+
+    async def _seed_agency_session() -> str:
+        async with client.app.state.db_engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO member (id, space_id, role, preferred_language, wa_id, status) "
+                    "VALUES (:id, :space_id, 'agency_contact', 'en', :wa, 'active')"
+                ),
+                {"id": agency_id, "space_id": space_id, "wa": f"wa-agency-{agency_id}"},
+            )
+        tokens = await create_web_session(
+            client.app.state.redis_main,
+            client.app.state.db_engine,
+            member_id=agency_id,
+            space_id=space_id,  # type: ignore[arg-type]
+        )
+        return tokens.access_token
+
+    access = client.portal.call(_seed_agency_session)
+    client.cookies.set("web_access", access, path="/")
+    assert client.get("/comm/threads").status_code == 403
+
+
+def test_task_response_is_idempotent_across_channels(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    _login_helper(client, str(ids["helper1_wa"]))
+
+    first = client.post(
+        f"/comm/tasks/{ids['task']}/respond",
+        json={"response_id": "confirm_understood"},
+        headers=_csrf(client),
+    )
+    assert first.status_code == 200
+    assert first.json()["status"] == "completed"
+
+    # second answer (as if from the other channel) is idempotent.
+    second = client.post(
+        f"/comm/tasks/{ids['task']}/respond",
+        json={"response_id": "confirm_understood"},
+        headers=_csrf(client),
+    )
+    assert second.status_code == 200
+    assert second.json()["status"] == "already_completed"
+
+
+def test_me_consensus_has_no_numeric_evaluation_fields(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    _login_helper(client, str(ids["helper1_wa"]))
+
+    resp = client.get("/me/consensus")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body) == 1
+    item = body[0]
+    assert item["entry_id"] == str(ids["entry"])
+    assert item["state"] == "informed"
+    assert item["reason"] == "防止油渍堆积"
+    # G1/G3: no numeric evaluation field anywhere in the response.
+    assert not any(_NUMERIC_EVAL.search(key) for key in item)
