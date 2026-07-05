@@ -245,3 +245,30 @@ def test_draft_callback_button_bypasses_inbox_stream(
     after = client.portal.call(redis.xlen, stream_key)
     assert after == before
     assert client.portal.call(redis.get, f"state:{member_id}") is None
+
+
+@pytest.mark.parametrize(
+    "fixture_name", ["list_reply_confirmation.json", "button_reply_confirm_understood.json"]
+)
+def test_confirmation_response_bypasses_inbox_stream(
+    client: TestClient, settings: Settings, known_wa_id: str, fixture_name: str
+) -> None:
+    """A U4 option/scenario reply (E3-T04/E3-T05) is control flow on a
+    confirmation_task, not conversational content: like draft callbacks,
+    it must never land on the inbox:{wa_id} Stream. No confirmation_task
+    is seeded here, so the handler raises NoActiveConfirmationTaskError
+    (caught, logged) either way — the routing behavior under test doesn't
+    depend on that outcome."""
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    stream_key = f"inbox:{known_wa_id}"
+    before = client.portal.call(redis.xlen, stream_key)
+
+    body = _load_bytes(fixture_name)
+    signature = _sign(body, settings.meta_app_secret)
+    response = client.post(
+        "/webhook/whatsapp", content=body, headers={"x-hub-signature-256": signature}
+    )
+    assert response.status_code == 200
+
+    after = client.portal.call(redis.xlen, stream_key)
+    assert after == before

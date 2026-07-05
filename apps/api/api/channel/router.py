@@ -27,6 +27,11 @@ from fastapi.responses import PlainTextResponse, Response
 from schemas.drafts import InboundMessageType
 
 from api.channel.callback import DRAFT_CALLBACK_IDS, NoActiveDraftError, handle_draft_callback
+from api.channel.confirmation_callback import (
+    CONFIRMATION_OPTION_CALLBACK_IDS,
+    NoActiveConfirmationTaskError,
+    handle_confirmation_response,
+)
 from api.channel.idempotency import claim_message_id
 from api.channel.members import find_member_by_wa_id
 from api.channel.outbound import send_text_message
@@ -133,6 +138,36 @@ async def _process_payload(
                     "draft callback with no active draft: wa_id=%s button_id=%s",
                     envelope.wa_id,
                     envelope.button_id,
+                )
+            continue
+
+        # U4 option/scenario replies (E3-T04/E3-T05): control flow on a
+        # confirmation_task, not conversational content, so — like draft
+        # callbacks above — it never reaches the inbox Stream. List
+        # replies are used *only* for scenario-strength confirmations
+        # anywhere in this system, so any list_reply is routed here.
+        confirmation_response_id = (
+            envelope.button_id
+            if (
+                envelope.message_type is InboundMessageType.BUTTON_REPLY
+                and envelope.button_id in CONFIRMATION_OPTION_CALLBACK_IDS
+            )
+            else envelope.list_id
+            if envelope.message_type is InboundMessageType.LIST_REPLY
+            else None
+        )
+        if confirmation_response_id is not None:
+            try:
+                await handle_confirmation_response(
+                    member_id=str(member_row["id"]),
+                    response_id=confirmation_response_id,
+                    db_engine=db_engine,
+                )
+            except NoActiveConfirmationTaskError:
+                logger.info(
+                    "confirmation response with no pending task: wa_id=%s response_id=%s",
+                    envelope.wa_id,
+                    confirmation_response_id,
                 )
             continue
 

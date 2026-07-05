@@ -147,6 +147,22 @@ consensus_state = Table(
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
 )
 
+confirmation_task = Table(
+    "confirmation_task",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
+    Column("member_id", UUID(as_uuid=True), ForeignKey("member.id"), nullable=False),
+    Column("event_id", UUID(as_uuid=True), ForeignKey("communication_event.id")),
+    Column("entry_id", UUID(as_uuid=True), ForeignKey("fkb_entry.id")),
+    Column("strength", Text, nullable=False),
+    Column("payload", JSONB, nullable=False),
+    Column("response", JSONB),
+    Column("state", Text, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
+    Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
 summary = Table(
     "summary",
     metadata,
