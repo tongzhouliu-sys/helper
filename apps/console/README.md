@@ -34,6 +34,10 @@ and `/auth/verify` have something to talk to.
 - `app/fkb-entries/import/page.tsx` — cold-start import wizard (E4-T07):
   upload → poll parse → per-entry review/edit → batch publish. A
   sub-route of FKB entries, not an eighth nav item.
-- The remaining four pages (members, space, translation assets, consensus
-  matrix, summaries/export) are nav-skeleton placeholders pending their
-  own tasks (E4-T08, E5-T06).
+- `app/fkb-translations/page.tsx` — translation assets (E4-T08): per
+  entry × language, machine_draft correction in place; a frozen
+  translation warns and PATCHes a new version (§5.7).
+- `app/consensus/page.tsx` — consensus matrix (E4-T08): entry × helper
+  grid, each cell the raw state enum, no chart/aggregate (§7.3).
+- The remaining three pages (members, space, summaries/export) are
+  nav-skeleton placeholders pending their own tasks (E5-T06).
