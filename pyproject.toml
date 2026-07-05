@@ -8,3 +8,31 @@ members = [
 
 [tool.uv]
 package = false
+dev-dependencies = [
+  "ruff>=0.8.0",
+  "mypy>=1.13.0",
+  "pytest>=8.3.0",
+  "pre-commit>=4.0.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["apps/console"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+testpaths = [
+  "apps/api/tests",
+  "apps/worker/tests",
+  "packages/schemas/tests",
+  "packages/prompts/tests",
+]

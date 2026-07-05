@@ -33,6 +33,19 @@ make down                 # 停止全部容器
 
 `make up` 使用 `docker compose up -d --wait`，命令返回即代表全部容器已通过健康检查。
 
+## 代码质量基线
+
+```bash
+uv run ruff check .          # lint
+uv run ruff format --check . # 格式检查
+uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts
+uv run pytest                # 单元测试
+uv run pre-commit install    # 安装 git hook（首次）
+uv run pre-commit run -a     # 手动跑全部 pre-commit 检查
+```
+
+`make check` 等价于依次执行以上 ruff/mypy/pytest 步骤；GitHub Actions（`.github/workflows/ci.yml`）在 Postgres + Redis service 容器下跑同一套检查，PR 必须全绿。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。

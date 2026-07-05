@@ -17,4 +17,7 @@ logs:
 
 check:
 	uv sync --all-packages
-	@echo "check: workspace scaffold OK"
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts
+	uv run pytest

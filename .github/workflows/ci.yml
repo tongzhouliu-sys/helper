@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: household
+          POSTGRES_PASSWORD: household
+          POSTGRES_DB: household
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U household -d household"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis-main:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis-draft:
+        image: redis:7
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://household:household@localhost:5432/household
+      REDIS_MAIN_URL: redis://localhost:6379/0
+      REDIS_DRAFT_URL: redis://localhost:6380/0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install workspace
+        run: uv sync --all-packages
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Mypy
+        run: uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts
+
+      - name: Pytest
+        run: uv run pytest
