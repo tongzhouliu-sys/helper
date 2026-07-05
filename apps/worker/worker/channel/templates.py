@@ -19,7 +19,7 @@ from pywa.errors import WhatsAppError
 from pywa_async import WhatsApp
 from schemas.enums import OutboundType
 
-from worker.outbound import DeliveryOutcome, OutboundClient, SendResult
+from worker.channel.port import ChannelPort, DeliveryOutcome, SendResult
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +130,7 @@ async def send_template_message(
 
 async def deliver_text_within_window_or_template(
     *,
-    outbound: OutboundClient,
+    outbound: ChannelPort,
     wa_client: WhatsApp,
     registry: dict[str, Any],
     last_inbound_ts: float | None,

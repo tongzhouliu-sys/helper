@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pywa_async import WhatsApp
 
 from worker.channel.audio import send_audio_message
-from worker.outbound import OutboundClient, SendResult
+from worker.channel.port import ChannelPort, SendResult
 from worker.speech.azure_tts import AUDIO_MIME_TYPE
 from worker.speech.provider import SpeechProvider
 
@@ -35,7 +35,7 @@ class VoiceDeliveryResult:
 
 async def deliver_text_with_optional_voice(
     *,
-    outbound: OutboundClient,
+    outbound: ChannelPort,
     wa_client: WhatsApp,
     provider: SpeechProvider,
     to_wa_id: str,

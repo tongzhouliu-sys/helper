@@ -38,9 +38,9 @@ from schemas.tokens import ConfirmationToken, TokenError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from worker.channel.port import ChannelPort, SendResult
 from worker.delivery import insert_message_delivery
 from worker.llm.client import LLMClient
-from worker.outbound import OutboundClient, SendResult
 from worker.state.drafts import DraftStore
 from worker.tables import communication_event, employment_episode, event_content, member
 from worker.translate.instant import translate_instant
@@ -91,7 +91,7 @@ async def deliver(
     draft_store: DraftStore,
     llm_client: LLMClient,
     prompt_loader: PromptLoader,
-    outbound: OutboundClient,
+    outbound: ChannelPort,
 ) -> DeliverResult:
     if not confirmation_token:
         raise MissingOrInvalidTokenError("deliver() called with no confirmation_token")
