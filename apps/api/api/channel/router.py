@@ -37,6 +37,7 @@ from api.channel.members import find_member_by_wa_id
 from api.channel.outbound import send_text_message
 from api.channel.parsing import extract_envelopes
 from api.channel.security import SIGNATURE_HEADER, verify_signature
+from api.logging import trace_id_var
 from api.state.drafts import DraftStore
 from api.state.session import SessionStateMachine
 
@@ -171,7 +172,10 @@ async def _process_payload(
                 )
             continue
 
+        # Stamp the request trace_id so the worker + deliver stages join the
+        # same trace as this ACK (§9 webhook->worker->deliver).
+        traced = envelope.model_copy(update={"trace_id": trace_id_var.get()})
         await redis_main.xadd(
-            f"{INBOX_STREAM_PREFIX}{envelope.wa_id}",
-            {"envelope": envelope.model_dump_json()},
+            f"{INBOX_STREAM_PREFIX}{traced.wa_id}",
+            {"envelope": traced.model_dump_json()},
         )

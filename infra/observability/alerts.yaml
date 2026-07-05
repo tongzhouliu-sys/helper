@@ -1,0 +1,25 @@
+# Alert rules (§9): per-template send success rate and WhatsApp phone-
+# number quality rating. Meta pushes message_template_status_update and
+# phone_number_quality_update webhooks; worker.observability.alerts
+# evaluates incoming metrics against these thresholds and raises an alert
+# (Sentry + on-call) when breached.
+
+rules:
+  # Below this per-template send success rate over the rolling window,
+  # alert — a failing template usually means a rejected/paused template or
+  # a number-quality problem upstream.
+  template_send_success_rate:
+    min: 0.90
+    window_minutes: 60
+    severity: warning
+
+  # WhatsApp assigns each number a quality rating. RED (or FLAGGED) risks
+  # messaging limits / suspension — page immediately.
+  phone_number_quality:
+    alert_on: [RED, FLAGGED]
+    severity: critical
+
+  # Number messaging-tier downgrade is an early warning of quality trouble.
+  messaging_tier_downgrade:
+    alert_on_downgrade: true
+    severity: warning

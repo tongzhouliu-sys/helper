@@ -14,6 +14,7 @@ from arq.connections import RedisSettings
 from worker.export.helper_export import run_helper_export
 from worker.export.summary_export import run_export_monthly_summary
 from worker.importer.pipeline import run_fkb_import_job
+from worker.observability.cost import run_monthly_cost_report
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
 from worker.tasks.onboarding import run_create_onboarding_plan, run_push_onboarding_day
@@ -27,10 +28,14 @@ class WorkerSettings:
         run_push_onboarding_day,
         run_helper_export,
         run_export_monthly_summary,
+        run_monthly_cost_report,
     ]
-    # Runs once daily; run_cycle_summaries itself decides whether today is a
-    # weekly (Sunday) or monthly (month-end) boundary (§6-F4).
-    cron_jobs = [cron(run_cycle_summaries, hour=1, minute=0)]
+    # run_cycle_summaries runs daily and decides weekly (Sunday) vs monthly
+    # (month-end) itself (§6-F4); the cost report runs on the 1st (§9).
+    cron_jobs = [
+        cron(run_cycle_summaries, hour=1, minute=0),
+        cron(run_monthly_cost_report, day=1, hour=2, minute=0),
+    ]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_main_url)

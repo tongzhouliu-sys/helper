@@ -16,6 +16,7 @@ from worker.channel.templates import load_template_registry
 from worker.export.storage import LocalStorage
 from worker.handlers.dispatch import make_dispatch_handler
 from worker.llm.client import LLMClient
+from worker.observability.cost import CostRecorder
 from worker.outbound import OutboundClient
 from worker.settings import get_settings
 from worker.stream_consumer import run_dispatcher
@@ -33,7 +34,11 @@ async def startup(ctx: dict[str, Any]) -> None:
     # Shared by job/cron functions that need generation, template sends, or
     # the WhatsApp client (e.g. the FKB import job E4-T07, U6 summaries
     # E5-T01). arq populates ctx["redis"] itself.
-    ctx["llm_client"] = LLMClient(settings.llm_api_base, settings.llm_api_key)
+    ctx["llm_client"] = LLMClient(
+        settings.llm_api_base,
+        settings.llm_api_key,
+        cost_recorder=CostRecorder(ctx["redis"]),  # §9 per-space cost accounting
+    )
     ctx["prompt_loader"] = PromptLoader()
     ctx["wa_client"] = client
     ctx["template_registry"] = load_template_registry()

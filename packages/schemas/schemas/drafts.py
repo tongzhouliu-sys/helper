@@ -59,3 +59,7 @@ class WebhookEnvelope(BaseModel):
     media_id: str | None = None
     button_id: str | None = None
     list_id: str | None = None
+    #: Propagated from the api webhook request (§9): carried through the
+    #: inbox Stream so worker + deliver logs join the same trace as the
+    #: original ACK. Optional so older enqueued envelopes still parse.
+    trace_id: str | None = None

@@ -13,6 +13,7 @@ on timeouts/5xx/429 with backoff) — no hand-rolled retry loop needed.
 import logging
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from openai import AsyncOpenAI
 
@@ -47,10 +48,15 @@ class LLMClient:
         *,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        cost_recorder: Any = None,
     ) -> None:
         self._client = AsyncOpenAI(
             base_url=api_base, api_key=api_key, timeout=timeout, max_retries=max_retries
         )
+        #: Optional worker.observability.cost.CostRecorder; when set, each
+        #: call's token cost is accumulated per space_id (§9). Kept as a
+        #: duck-typed dependency so this client doesn't import observability.
+        self._cost_recorder = cost_recorder
 
     async def chat(
         self, *, model: str, messages: list[dict[str, str]], space_id: str
@@ -73,6 +79,13 @@ class LLMClient:
             completion_tokens,
             duration_ms,
         )
+        if self._cost_recorder is not None:
+            await self._cost_recorder.record(
+                space_id=space_id,
+                model=model,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+            )
         return ChatResult(
             text=response.choices[0].message.content or "",
             prompt_tokens=prompt_tokens,

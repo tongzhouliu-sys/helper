@@ -1,0 +1,26 @@
+# SLS (Aliyun Simple Log Service) delivery config (§9). Both processes log
+# structured JSON to stdout (api.logging.JsonFormatter /
+# worker.observability.tracing.JsonFormatter, each carrying trace_id); the
+# container runtime ships stdout to SLS. This file is the logstore/index
+# definition applied at deploy time (E6-T06) — it is not read by the app.
+
+project: household-platform
+region: ap-southeast-1  # Singapore (P7)
+
+logstores:
+  - name: app-logs
+    ttl_days: 30
+    shard_count: 2
+    # Fields indexed for querying an incident by trace across both processes.
+    indexed_fields:
+      - trace_id
+      - level
+      - logger
+      - space_id
+    sources:
+      - service: api
+        stdout: json
+      - service: worker
+        stdout: json
+
+# Errors additionally go to Sentry (api.app / worker), not SLS.
