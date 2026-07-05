@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 import fakeredis
 import pytest
 from prompts import PromptLoader
-from worker.importer.pipeline import run_import_job
+from worker.importer.pipeline import run_fkb_import_job, run_import_job
 from worker.importer.store import ImportJobStore
 from worker.llm.client import ChatResult
 
@@ -107,6 +107,32 @@ async def test_import_job_completes_with_fully_populated_drafts(
     assert len(complete) == len(job["entries"])
     completeness_rate = len(complete) / len(job["entries"])
     assert completeness_rate >= 0.8
+
+
+async def test_run_fkb_import_job_arq_entrypoint_uses_ctx(
+    fake_llm_client: AsyncMock, prompt_loader: PromptLoader
+) -> None:
+    # The arq-registered entrypoint pulls redis / llm_client / prompt_loader
+    # from ctx (worker.tasks.startup populates them) and drives run_import_job.
+    ctx = {
+        "redis": fakeredis.FakeAsyncRedis(),
+        "llm_client": fake_llm_client,
+        "prompt_loader": prompt_loader,
+    }
+    file_bytes = (FIXTURES / "sample_house_rules_emoji_sections.md").read_bytes()
+
+    await run_fkb_import_job(
+        ctx,
+        job_id="job-ctx",
+        space_id="space-1",
+        filename="sample_house_rules_emoji_sections.md",
+        file_bytes=file_bytes,
+    )
+
+    job = await ImportJobStore(ctx["redis"]).get("job-ctx")
+    assert job is not None
+    assert job["status"] == "completed"
+    assert len(job["entries"]) == len(_MOCK_EXTRACTION["entries"])
 
 
 async def test_import_job_failure_is_recorded(

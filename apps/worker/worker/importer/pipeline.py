@@ -1,9 +1,14 @@
 """Import job pipeline (§5.8): text extraction -> structured draft
-extraction -> stored for console review. Plain function with explicit
-dependencies rather than an arq ctx-shaped job — registering it under
-IMPORT_JOB_NAME in WorkerSettings.functions is later wiring work, same
-as every other api->worker handoff in this codebase.
+extraction -> stored for console review.
+
+`run_import_job` is the plain, explicitly-injected core (used directly by
+tests). `run_fkb_import_job` is the arq-ctx entrypoint registered in
+WorkerSettings.functions under IMPORT_JOB_NAME — the api enqueues it by
+that name on upload (E4-T07 wires this end to end; it is the first
+api->worker handoff this codebase actually registers).
 """
+
+from typing import Any
 
 from prompts import PromptLoader
 
@@ -44,4 +49,26 @@ async def run_import_job(
             "filename": filename,
             "entries": [entry.model_dump() for entry in drafts],
         },
+    )
+
+
+async def run_fkb_import_job(
+    ctx: dict[str, Any],
+    *,
+    job_id: str,
+    space_id: str,
+    filename: str,
+    file_bytes: bytes,
+) -> None:
+    """arq entrypoint: __name__ matches IMPORT_JOB_NAME so the api's
+    enqueue_job(IMPORT_JOB_NAME, ...) reaches it. Dependencies come from
+    the worker ctx (populated in worker.tasks.startup)."""
+    await run_import_job(
+        ImportJobStore(ctx["redis"]),
+        ctx["llm_client"],
+        ctx["prompt_loader"],
+        job_id=job_id,
+        space_id=space_id,
+        filename=filename,
+        file_bytes=file_bytes,
     )

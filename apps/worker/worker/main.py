@@ -10,12 +10,13 @@ from typing import Any
 
 from arq.connections import RedisSettings
 
+from worker.importer.pipeline import run_fkb_import_job
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
 
 
 class WorkerSettings:
-    functions: list[Any] = []
+    functions: list[Any] = [run_fkb_import_job]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_main_url)
