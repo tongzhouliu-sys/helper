@@ -12,6 +12,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from api.channel.router import router as whatsapp_router
 from api.logging import configure_logging
 from api.middleware import TraceIdMiddleware
+from api.routers.audit import router as audit_router
+from api.routers.auth import router as auth_router
+from api.routers.episodes import router as episodes_router
+from api.routers.members import router as members_router
+from api.routers.space import router as space_router
 from api.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -57,6 +62,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.add_middleware(TraceIdMiddleware)
     app.include_router(whatsapp_router)
+    app.include_router(auth_router)
+    app.include_router(space_router)
+    app.include_router(members_router)
+    app.include_router(episodes_router)
+    app.include_router(audit_router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

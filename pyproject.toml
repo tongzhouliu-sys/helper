@@ -29,6 +29,11 @@ extend-exclude = ["apps/console"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's own DI pattern is `param: T = Depends(...)` — B008 otherwise
+# flags this exact recommended usage as a mutable-default-call bug.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Security"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
