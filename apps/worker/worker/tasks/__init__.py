@@ -13,6 +13,7 @@ from pywa_async import WhatsApp
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from worker.channel.push import build_web_push_sender
 from worker.channel.templates import load_template_registry
 from worker.channel.web import WebPort
 from worker.export.storage import LocalStorage
@@ -67,7 +68,8 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["session"] = SessionStateMachine(ctx["redis"])
     ctx["transcript_store"] = PendingTranscriptStore(ctx["redis"])
     ctx["outbound"] = outbound
-    ctx["web_port"] = WebPort(ctx["redis"])  # delivery routing → Web realtime (E7-T06)
+    # delivery routing → Web realtime (E7-T06) + offline Web Push (E7-T11).
+    ctx["web_port"] = WebPort(ctx["redis"], engine=engine, push_sender=build_web_push_sender())
     ctx["token_secret"] = settings.confirmation_token_secret
 
     conversation = ConversationDeps(

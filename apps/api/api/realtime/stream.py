@@ -16,6 +16,12 @@ from redis.asyncio import Redis
 #: §2.3: heartbeat every 25s so proxies and clients keep the connection open.
 HEARTBEAT_SECONDS = 25.0
 
+#: Presence key kept alive while a stream is open, so the worker's Web Push
+#: offline branch (E7-T11) only fires when no SSE connection exists. Format is
+#: a contract with apps/worker/worker/channel/push.py — keep them in sync.
+_PRESENCE_PREFIX = "sse_present:"
+PRESENCE_TTL_SECONDS = 60
+
 
 def _channel(member_id: str) -> str:
     return f"rt:{member_id}"
@@ -23,6 +29,10 @@ def _channel(member_id: str) -> str:
 
 def _recent_key(member_id: str) -> str:
     return f"rt:recent:{member_id}"
+
+
+def _presence_key(member_id: str) -> str:
+    return f"{_PRESENCE_PREFIX}{member_id}"
 
 
 def format_sse(payload: str) -> str:
@@ -56,12 +66,15 @@ async def sse_event_stream(
 
     pubsub = redis_main.pubsub()
     await pubsub.subscribe(_channel(member_id))
+    await redis_main.set(_presence_key(member_id), "1", ex=PRESENCE_TTL_SECONDS)
     try:
         while True:
             message = await pubsub.get_message(
                 ignore_subscribe_messages=True, timeout=heartbeat_seconds
             )
             if message is None:
+                # heartbeat doubles as a presence refresh.
+                await redis_main.set(_presence_key(member_id), "1", ex=PRESENCE_TTL_SECONDS)
                 yield ": heartbeat\n\n"
                 continue
             data = message["data"]
@@ -69,3 +82,4 @@ async def sse_event_stream(
     finally:
         await pubsub.unsubscribe(_channel(member_id))
         await pubsub.aclose()  # type: ignore[no-untyped-call]
+        await redis_main.delete(_presence_key(member_id))
