@@ -13,6 +13,7 @@ from arq.connections import RedisSettings
 
 from worker.export.helper_export import run_helper_export
 from worker.export.summary_export import run_export_monthly_summary
+from worker.handlers.consent import run_delete_member_data
 from worker.importer.pipeline import run_fkb_import_job
 from worker.observability.cost import run_monthly_cost_report
 from worker.settings import get_settings
@@ -29,6 +30,7 @@ class WorkerSettings:
         run_helper_export,
         run_export_monthly_summary,
         run_monthly_cost_report,
+        run_delete_member_data,
     ]
     # run_cycle_summaries runs daily and decides weekly (Sunday) vs monthly
     # (month-end) itself (§6-F4); the cost report runs on the 1st (§9).

@@ -100,17 +100,23 @@ async def test_seeded_members_first_message_binds_and_is_audited(
         audit_row = (
             await conn.execute(
                 text(
-                    "SELECT action, actor, object_ref FROM audit_log WHERE object_ref = :member_id"
+                    "SELECT action, actor, object_ref FROM audit_log "
+                    "WHERE action = 'member_bound_consent_recorded' AND object_ref LIKE :pat"
                 ),
-                {"member_id": str(invited_member["member_id"])},
+                {"pat": f"%{invited_member['member_id']}%"},
             )
         ).one()
         assert audit_row.action == "member_bound_consent_recorded"
         assert audit_row.actor == str(invited_member["member_id"])
+        # Structured consent record: member_id + language + disclosure version.
+        assert str(invited_member["member_id"]) in audit_row.object_ref
+        assert '"language": "id"' in audit_row.object_ref
 
-    fake_pywa.send_message.assert_awaited_once_with(
-        to=str(invited_member["wa_id"]), text="welcome text"
-    )
+    # The PDPA disclosure is sent in the member's own language (id here), not
+    # the fallback text.
+    sent = fake_pywa.send_message.await_args.kwargs
+    assert sent["to"] == str(invited_member["wa_id"])
+    assert "PDPA" in sent["text"]
 
 
 async def test_already_active_member_is_not_first_contact(
@@ -142,8 +148,11 @@ async def test_binding_does_not_duplicate_audit_log_on_second_call(
     async with migrated_engine.connect() as conn:
         (count,) = (
             await conn.execute(
-                text("SELECT count(*) FROM audit_log WHERE object_ref = :member_id"),
-                {"member_id": str(invited_member["member_id"])},
+                text(
+                    "SELECT count(*) FROM audit_log WHERE "
+                    "action = 'member_bound_consent_recorded' AND object_ref LIKE :pat"
+                ),
+                {"pat": f"%{invited_member['member_id']}%"},
             )
         ).one()
     assert count == 2

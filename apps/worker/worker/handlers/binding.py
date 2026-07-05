@@ -17,12 +17,16 @@ from schemas.enums import MemberStatus
 from sqlalchemy import RowMapping, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from worker.handlers.consent import (
+    CONSENT_ACTION,
+    consent_object_ref,
+    disclosure_for,
+    load_disclosure,
+)
 from worker.outbound import OutboundClient
 from worker.tables import audit_log, member
 
 logger = logging.getLogger(__name__)
-
-CONSENT_ACTION = "member_bound_consent_recorded"
 
 
 def is_first_contact(member_row: RowMapping) -> bool:
@@ -35,7 +39,15 @@ async def bind_member_and_record_consent(
     member_row: RowMapping,
     consent_text: str,
 ) -> None:
+    """First inbound flips INVITED→ACTIVE and records structured consent
+    (§8): the member's language + the disclosure version they were shown.
+    The PDPA disclosure is sent in the member's own language; `consent_text`
+    is a fallback only if the disclosure config lacks it."""
     now = datetime.now(UTC)
+    language = member_row["preferred_language"]
+    version = str(load_disclosure().get("version", "1.0.0"))
+    disclosure_text = disclosure_for(language) or consent_text
+
     async with engine.begin() as conn:
         await conn.execute(
             update(member)
@@ -48,12 +60,12 @@ async def bind_member_and_record_consent(
                 space_id=member_row["space_id"],
                 actor=str(member_row["id"]),
                 action=CONSENT_ACTION,
-                object_ref=str(member_row["id"]),
+                object_ref=consent_object_ref(member_row["id"], language, version),
                 ts=now,
             )
         )
 
-    result = await outbound.send_text(member_row["wa_id"], consent_text)
+    result = await outbound.send_text(member_row["wa_id"], disclosure_text)
     logger.info(
         "bound member %s (wa_id=%s); confirmation send result=%s",
         member_row["id"],

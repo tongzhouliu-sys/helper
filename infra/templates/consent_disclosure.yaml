@@ -1,0 +1,31 @@
+# PDPA consent disclosure text (§8), one per language (D4: zh/en/tl/id).
+# Delivered as the T0 consent_onboarding template body variable on first
+# contact (worker.handlers.binding); the member's reply opens the window
+# and their binding is recorded with the language + version below.
+
+version: "1.0.0"
+
+disclosure:
+  zh: >-
+    欢迎加入。此 WhatsApp 号码将用于协调你与雇主之间的日常事务与工作标准。
+    我们会处理你的消息、语音与相关记录用于此目的，并按新加坡《个人数据保护法》(PDPA)
+    保管。你可随时要求查询或删除你的个人数据。回复即表示你已知悉并同意。
+  en: >-
+    Welcome. This WhatsApp number is used to coordinate daily tasks and work
+    standards between you and your employer. We process your messages, voice,
+    and related records for this purpose and hold them under Singapore's PDPA.
+    You may request access to or deletion of your personal data at any time.
+    Replying means you acknowledge and consent.
+  tl: >-
+    Maligayang pagdating. Ginagamit ang WhatsApp number na ito para sa
+    pang-araw-araw na gawain at pamantayan sa trabaho sa pagitan mo at ng iyong
+    amo. Pinoproseso namin ang iyong mga mensahe, boses, at kaugnay na tala para
+    dito at iniingatan ayon sa PDPA ng Singapore. Maaari kang humiling ng access
+    o pagbura ng iyong personal na data anumang oras. Ang pagsagot ay
+    nangangahulugang sumasang-ayon ka.
+  id: >-
+    Selamat datang. Nomor WhatsApp ini digunakan untuk mengoordinasikan tugas
+    harian dan standar kerja antara Anda dan majikan. Kami memproses pesan,
+    suara, dan catatan terkait untuk tujuan ini dan menyimpannya sesuai PDPA
+    Singapura. Anda dapat meminta akses atau penghapusan data pribadi Anda kapan
+    saja. Membalas berarti Anda memahami dan menyetujui.
