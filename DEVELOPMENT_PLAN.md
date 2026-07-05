@@ -683,7 +683,7 @@
 - **涉及目录**：`apps/worker/tasks/`
 - **验收标准**：注册 / 取消 / 触发三态测试；safety_redline 时限不可配断言；触发后 message_delivery 双通道记录一致。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成
 
 ---
 

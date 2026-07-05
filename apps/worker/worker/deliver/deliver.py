@@ -82,8 +82,14 @@ class DeliverResult:
     target_text: str
     send_result: SendResult
     #: web-primary recipients defer WhatsApp to the unread escalation
-    #: (E7-T10); this flag is that registration hook.
+    #: (E7-T10); this flag is that registration hook, and the fields below
+    #: carry what the deliver entrypoint needs to register it.
     escalation_pending: bool = False
+    recipient_wa_id: str | None = None
+    recipient_member_id: str | None = None
+    recipient_language: str | None = None
+    space_id: str | None = None
+    level: str | None = None
 
 
 async def deliver(
@@ -260,4 +266,11 @@ async def deliver(
         target_text=translation.text,
         send_result=primary_result,
         escalation_pending=decision.register_escalation,
+        recipient_wa_id=recipient_row["wa_id"] if decision.register_escalation else None,
+        recipient_member_id=str(recipient_row["id"]) if decision.register_escalation else None,
+        recipient_language=(
+            recipient_row["preferred_language"] if decision.register_escalation else None
+        ),
+        space_id=str(space_id) if decision.register_escalation else None,
+        level=draft.get("level") if decision.register_escalation else None,
     )

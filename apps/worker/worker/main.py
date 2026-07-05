@@ -24,6 +24,7 @@ from worker.importer.pipeline import run_fkb_import_job
 from worker.observability.cost import run_monthly_cost_report
 from worker.settings import get_settings
 from worker.tasks import shutdown, startup
+from worker.tasks.escalation import cancel_unread_escalation, run_unread_escalation
 from worker.tasks.onboarding import run_create_onboarding_plan, run_push_onboarding_day
 from worker.tasks.summaries import run_cycle_summaries
 
@@ -43,6 +44,9 @@ class WorkerSettings:
         regenerate_draft,
         confirm_transcript,
         discard_transcript,
+        # Unread escalation (E7-T10): web-primary未读 → WhatsApp T1补达.
+        run_unread_escalation,
+        cancel_unread_escalation,
     ]
     # run_cycle_summaries runs daily and decides weekly (Sunday) vs monthly
     # (month-end) itself (§6-F4); the cost report runs on the 1st (§9).

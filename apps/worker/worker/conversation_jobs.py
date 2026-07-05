@@ -21,6 +21,7 @@ from worker.speech.pipeline import (
 )
 from worker.state.session import DraftConflict
 from worker.tables import household_space
+from worker.tasks.escalation import load_space_escalation_config, register_unread_escalation
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ async def deliver(
     ctx: dict[str, Any], *, draft_id: str, member_id: str, confirmation_token: str
 ) -> None:
     """G6 send gate → out. Enqueued by the api's "发送" callback (E2-T07)."""
-    await _deliver_core(
+    result = await _deliver_core(
         draft_id=draft_id,
         member_id=member_id,
         confirmation_token=confirmation_token,
@@ -41,6 +42,22 @@ async def deliver(
         outbound=ctx["outbound"],
         web_port=ctx.get("web_port"),
     )
+
+    # web-primary delivery defers WhatsApp: register the unread escalation
+    # (E7-T10), which补达s over WhatsApp T1 if the event stays unread.
+    if result.escalation_pending and result.recipient_wa_id and result.space_id:
+        space_config = await load_space_escalation_config(ctx["db_engine"], result.space_id)
+        await register_unread_escalation(
+            ctx["redis"],
+            event_id=str(result.event_id),
+            member_id=result.recipient_member_id or "",
+            wa_id=result.recipient_wa_id,
+            language=result.recipient_language or "en",
+            text_body=result.target_text,
+            space_id=result.space_id,
+            level=result.level,
+            space_config=space_config,
+        )
 
 
 async def regenerate_draft(
