@@ -553,6 +553,25 @@
   - [x] 已完成 (152d7ee)
 
 ---
+
+## M5.1（前置试点集成）：实时会话链路接线（Live WhatsApp Wiring）
+
+**背景**：E1–E6 各 Task 均已按各自验收标准完成（组件级 + 直接函数调用式 E2E），但**将实时入站消息连接到编排流水线的接线层从未被列为任务**（见 E2-T09 说明："there is no dispatch-handler wiring yet…"）。当前 live 调度只做绑定 + echo；`deliver`/`regenerate_draft` 未在 `WorkerSettings.functions` 注册。因此真机 F1/F2 无法端到端跑通。本任务补齐这层接线，是 M5 试点的前置条件。不改动 E1–E6 任何 Task 的完成状态。
+
+### M5.1-T01: 实时会话链路接线
+- **开发目标**：把已建成并测试的编排组件接入 live 入站通道，使真机 F1/F2 端到端可跑。
+- **输入**：E2-T04/T05/T06/T07/T08（U1/U2/草稿/回调/deliver）、E3-T01/T02（语音）、E1-T08（调度器）。
+- **输出**：
+  1. `deliver` 与 `regenerate_draft` 注册为 worker 入口（arq ctx 包装，名称与 api 回调 enqueue 一致）；语音确认 `confirm_transcript` / `discard_transcript` 入口。
+  2. 入站文本（已绑定成员，会话 IDLE）→ U1 意图归一 → U2 草稿 → 存草稿 + begin_draft → 回发草稿三按钮；DRAFT_PENDING 冲突走冲突询问；意图歧义回发澄清问句。
+  3. 入站语音 → 下载 → ASR → 文字稿确认环（低置信度重录）；文字稿"确认"按钮 → 生成草稿。
+  4. worker startup ctx 补齐 redis-draft/draft_store/session/transcript_store/outbound/token_secret 与（可选）ASR provider；api 侧路由语音确认按钮。
+- **涉及目录**：`apps/worker/handlers/`, `apps/worker/deliver/`, `apps/worker/orchestrator/`, `apps/worker/tasks/`, `apps/api/channel/`
+- **验收标准**：集成测试驱动**已接线的 dispatch handler**（真 DB + fakeredis + 桩 WhatsApp）：入站文本产出草稿并回发三按钮；send 回调 enqueue 的 `deliver` 入口执行后雇员收到目标语言译文且事件落库；语音入站产出文字稿确认；`deliver`/`regenerate_draft`/`confirm_transcript` 均在 `WorkerSettings.functions` 注册。已知简化：事件类型默认 issue_request（编排层未内建分类器），语音需配置 ASR 密钥方可真机转写。
+- **状态**：
+  - [x] 已完成
+
+---
 ## Epic 7：Web 通道后端（对应 V1.1 里程碑 W-M1 / W-M2）
 
 **目标**：完成 ChannelPort 抽象与 WebPort、数据模型增量、Web 认证、SSE 实时层、沟通 REST 全量、未读升级与 Web Push 后端。Epic 结束时：V1.0 全部测试保持绿色（重构零回归），雇主可仅通过 API 完成 F1 全程（尚无前端）。前置条件：E1–E6 全部完成且 M5 验收通过；本 Epic 编号（P9–P16 / QW1–QW5 / W-M）均指向《Web 通道扩展技术开发方案 V1.1》。

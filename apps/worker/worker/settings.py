@@ -14,9 +14,22 @@ class Settings(BaseSettings):
 
     database_url: str = Field(alias="DATABASE_URL")
     redis_main_url: str = Field(alias="REDIS_MAIN_URL")
+    #: Draft private domain (P5/G4): the deliver job reads the confirmed
+    #: draft from here, and the live conversation handler writes it here.
+    redis_draft_url: str = Field(alias="REDIS_DRAFT_URL")
 
     meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
     meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
+
+    #: Send gate (§5.5 item 1, G6): deliver() verifies the confirmation_token
+    #: the api signed with the same secret.
+    confirmation_token_secret: str = Field(alias="CONFIRMATION_TOKEN_SECRET")
+
+    #: ASR (Whisper) for voice input (§5.6). Optional: when unset the live
+    #: conversation handler asks the sender to type instead of transcribing,
+    #: so a text-only pilot runs without it.
+    asr_api_base: str | None = Field(default=None, alias="ASR_API_BASE")
+    asr_api_key: str | None = Field(default=None, alias="ASR_API_KEY")
 
     #: First-contact binding text (§4.5, §8 PDPA). Configured plain text for
     #: now; the registered T0 consent_onboarding template replaces this call

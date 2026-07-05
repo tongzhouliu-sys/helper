@@ -11,6 +11,12 @@ from typing import Any
 from arq import cron
 from arq.connections import RedisSettings
 
+from worker.conversation_jobs import (
+    confirm_transcript,
+    deliver,
+    discard_transcript,
+    regenerate_draft,
+)
 from worker.export.helper_export import run_helper_export
 from worker.export.summary_export import run_export_monthly_summary
 from worker.handlers.consent import run_delete_member_data
@@ -31,6 +37,12 @@ class WorkerSettings:
         run_export_monthly_summary,
         run_monthly_cost_report,
         run_delete_member_data,
+        # Live conversation loop (M5.1): the api's send/modify callbacks and
+        # the voice-confirm buttons enqueue these by name.
+        deliver,
+        regenerate_draft,
+        confirm_transcript,
+        discard_transcript,
     ]
     # run_cycle_summaries runs daily and decides weekly (Sunday) vs monthly
     # (month-end) itself (§6-F4); the cost report runs on the 1st (§9).

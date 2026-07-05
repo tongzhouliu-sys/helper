@@ -11,7 +11,7 @@ from schemas.drafts import WebhookEnvelope
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from worker.handlers.binding import bind_member_and_record_consent, is_first_contact
-from worker.handlers.echo import echo_handler
+from worker.handlers.conversation import ConversationDeps, route_envelope
 from worker.members import find_member_by_wa_id
 from worker.observability.tracing import use_trace_id
 from worker.outbound import OutboundClient
@@ -22,7 +22,10 @@ logger = logging.getLogger(__name__)
 
 
 def make_dispatch_handler(
-    engine: AsyncEngine, outbound: OutboundClient, settings: Settings
+    engine: AsyncEngine,
+    outbound: OutboundClient,
+    settings: Settings,
+    conversation: ConversationDeps,
 ) -> EnvelopeHandler:
     async def handle(fields: dict[bytes, bytes]) -> None:
         envelope = WebhookEnvelope.model_validate_json(fields[b"envelope"])
@@ -43,6 +46,8 @@ def make_dispatch_handler(
                 )
                 return
 
-            await echo_handler(fields)
+            # Bound member: route inbound content into the orchestration
+            # pipeline (M5.1 — was echo-only before).
+            await route_envelope(conversation, member_row, envelope)
 
     return handle

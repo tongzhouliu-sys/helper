@@ -20,6 +20,7 @@ path instead (E2-T07).
 
 import json
 import logging
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Request
@@ -52,6 +53,11 @@ UNKNOWN_NUMBER_GUIDANCE = (
 
 INBOX_STREAM_PREFIX = "inbox:"
 DEAD_LETTER_KEY = "webhook:deadletter"
+
+#: Voice transcript-confirm button ids (mirror worker.speech.pipeline).
+_CALLBACK_VOICE_CONFIRM = "voice_confirm"
+_CALLBACK_VOICE_RERECORD = "voice_rerecord"
+_VOICE_CALLBACK_IDS = frozenset({_CALLBACK_VOICE_CONFIRM, _CALLBACK_VOICE_RERECORD})
 
 
 @router.get("/webhook/whatsapp")
@@ -140,6 +146,26 @@ async def _process_payload(
                     envelope.wa_id,
                     envelope.button_id,
                 )
+            continue
+
+        # Voice transcript confirm/re-record (§5.6, M5.1): control flow on a
+        # pending transcript, routed to the worker's confirm/discard entry
+        # points rather than the inbox Stream. Job names + button ids mirror
+        # worker.speech.pipeline / worker.conversation_jobs (duplicated across
+        # the boundary, same as every other api→worker handoff).
+        if (
+            envelope.message_type is InboundMessageType.BUTTON_REPLY
+            and envelope.button_id in _VOICE_CALLBACK_IDS
+        ):
+            if envelope.button_id == _CALLBACK_VOICE_CONFIRM:
+                await arq_pool.enqueue_job(
+                    "confirm_transcript",
+                    member_id=str(member_row["id"]),
+                    draft_id=str(uuid.uuid4()),
+                    wa_id=envelope.wa_id,
+                )
+            else:
+                await arq_pool.enqueue_job("discard_transcript", member_id=str(member_row["id"]))
             continue
 
         # U4 option/scenario replies (E3-T04/E3-T05): control flow on a

@@ -16,7 +16,7 @@ def settings(worker_settings_env: dict[str, str]) -> Settings:
     return Settings(_env_file=None, **worker_settings_env)  # type: ignore[call-arg]
 
 
-async def test_invited_member_gets_bound_not_echoed(
+async def test_invited_member_gets_bound_not_routed(
     monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
     envelope = WebhookEnvelope(
@@ -38,19 +38,19 @@ async def test_invited_member_gets_bound_not_echoed(
     )
     bind_mock = AsyncMock()
     monkeypatch.setattr("worker.handlers.dispatch.bind_member_and_record_consent", bind_mock)
-    echo_mock = AsyncMock()
-    monkeypatch.setattr("worker.handlers.dispatch.echo_handler", echo_mock)
+    route_mock = AsyncMock()
+    monkeypatch.setattr("worker.handlers.dispatch.route_envelope", route_mock)
 
-    handler = make_dispatch_handler(engine=object(), outbound=object(), settings=settings)  # type: ignore[arg-type]
+    handler = make_dispatch_handler(object(), object(), settings, object())  # type: ignore[arg-type]
     await handler(_fields(envelope))
 
     bind_mock.assert_awaited_once()
     assert bind_mock.await_args.args[2] == member_row
     assert bind_mock.await_args.args[3] == settings.consent_message_text
-    echo_mock.assert_not_awaited()
+    route_mock.assert_not_awaited()
 
 
-async def test_active_member_gets_echoed_not_bound(
+async def test_active_member_is_routed_to_pipeline_not_bound(
     monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
     envelope = WebhookEnvelope(
@@ -72,13 +72,15 @@ async def test_active_member_gets_echoed_not_bound(
     )
     bind_mock = AsyncMock()
     monkeypatch.setattr("worker.handlers.dispatch.bind_member_and_record_consent", bind_mock)
-    echo_mock = AsyncMock()
-    monkeypatch.setattr("worker.handlers.dispatch.echo_handler", echo_mock)
+    route_mock = AsyncMock()
+    monkeypatch.setattr("worker.handlers.dispatch.route_envelope", route_mock)
 
-    handler = make_dispatch_handler(engine=object(), outbound=object(), settings=settings)  # type: ignore[arg-type]
+    handler = make_dispatch_handler(object(), object(), settings, object())  # type: ignore[arg-type]
     await handler(_fields(envelope))
 
-    echo_mock.assert_awaited_once()
+    route_mock.assert_awaited_once()
+    # routed with (conversation, member_row, envelope)
+    assert route_mock.await_args.args[1] == member_row
     bind_mock.assert_not_awaited()
 
 
@@ -97,11 +99,11 @@ async def test_unknown_member_row_is_dropped_without_error(
     )
     bind_mock = AsyncMock()
     monkeypatch.setattr("worker.handlers.dispatch.bind_member_and_record_consent", bind_mock)
-    echo_mock = AsyncMock()
-    monkeypatch.setattr("worker.handlers.dispatch.echo_handler", echo_mock)
+    route_mock = AsyncMock()
+    monkeypatch.setattr("worker.handlers.dispatch.route_envelope", route_mock)
 
-    handler = make_dispatch_handler(engine=object(), outbound=object(), settings=settings)  # type: ignore[arg-type]
+    handler = make_dispatch_handler(object(), object(), settings, object())  # type: ignore[arg-type]
     await handler(_fields(envelope))  # should not raise
 
     bind_mock.assert_not_awaited()
-    echo_mock.assert_not_awaited()
+    route_mock.assert_not_awaited()
