@@ -6,6 +6,19 @@ every task).
 
 import re
 
+from schemas.comm import (
+    DraftCreateRequest,
+    DraftPatchRequest,
+    LoginStartRequest,
+    OtpVerifyRequest,
+    PushSubscriptionKeys,
+    PushSubscriptionRequest,
+    ReadReceiptRequest,
+    RealtimeMessage,
+    TaskConfirmRequest,
+    TaskRespondRequest,
+    TranscriptConfirmRequest,
+)
 from schemas.drafts import DraftOutput, WebhookEnvelope
 from schemas.events import ConfirmationTaskPayload, EventPayload, FkbEntryPayload
 from schemas.tokens import ConfirmationTokenClaims
@@ -16,6 +29,18 @@ ALL_MODELS = [
     EventPayload,
     FkbEntryPayload,
     ConfirmationTaskPayload,
+    # Web channel extension (V1.1 §4/§5/§6.4) — same G1/G3 field-set gate.
+    DraftCreateRequest,
+    TranscriptConfirmRequest,
+    DraftPatchRequest,
+    TaskConfirmRequest,
+    TaskRespondRequest,
+    ReadReceiptRequest,
+    PushSubscriptionKeys,
+    PushSubscriptionRequest,
+    LoginStartRequest,
+    OtpVerifyRequest,
+    RealtimeMessage,
 ]
 
 # G3: attitude/personality/scoring vocabulary. G1: supervisory vocabulary

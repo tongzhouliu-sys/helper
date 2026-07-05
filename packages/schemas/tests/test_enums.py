@@ -1,11 +1,15 @@
 from schemas.enums import (
+    Channel,
+    ChannelPreference,
     ConfirmStrength,
     ConsensusState,
     EventState,
     EventType,
     Level,
+    LoginTokenType,
     MemberStatus,
     OutboundType,
+    RealtimeEventType,
     SessionState,
     Visibility,
 )
@@ -81,3 +85,38 @@ def test_session_state_values() -> None:
         "draft_pending",
         "confirm_pending",
     }
+
+
+# --- Web channel extension (V1.1 §2.1/§2.2/§2.3/§5) ---------------------
+
+
+def test_channel_values() -> None:
+    assert {member.value for member in Channel} == {"whatsapp", "web"}
+
+
+def test_channel_preference_values() -> None:
+    assert {member.value for member in ChannelPreference} == {
+        "primary",
+        "secondary",
+        "off",
+    }
+
+
+def test_realtime_event_type_is_closed_whitelist() -> None:
+    """V1.1 §2.3: the SSE / Web Push event set is a closed enum, isomorphic
+    with the G6 active-messaging whitelist. This pins the exact set so a new
+    wire type cannot be published without editing the schema (and this test).
+    """
+    assert {member.value for member in RealtimeEventType} == {
+        "event.delivered",
+        "draft.updated",
+        "draft.transcript_ready",
+        "task.created",
+        "task.resolved",
+        "summary.ready",
+    }
+    assert len(RealtimeEventType) == 6
+
+
+def test_login_token_type_values() -> None:
+    assert {member.value for member in LoginTokenType} == {"otp", "magic_link"}

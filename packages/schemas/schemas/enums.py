@@ -148,3 +148,53 @@ class OutboundType(StrEnum):
     T2_CONFIRM_REQUEST = "confirm_request"
     T3_SUMMARY_NOTICE = "summary_notice"
     T4_SEDIMENT_PROPOSAL = "sediment_proposal"
+
+
+# --- Web channel extension (V1.1 §2.1/§2.2/§2.3/§3/§5) ------------------
+
+
+class Channel(StrEnum):
+    """Delivery / interaction channel (V1.1 §2.1, §3). `web` joins the
+    original `whatsapp` value; `message_delivery.channel` and
+    `member_channel.channel` draw from this set (DB migration in E7-T03).
+    """
+
+    WHATSAPP = "whatsapp"
+    WEB = "web"
+
+
+class ChannelPreference(StrEnum):
+    """Per-member, per-channel routing preference (V1.1 §2.2, §3,
+    `member_channel.preference`). Helper default is whatsapp=primary; an
+    explicitly `off` channel is skipped and recorded as `skipped`.
+    """
+
+    PRIMARY = "primary"
+    SECONDARY = "secondary"
+    OFF = "off"
+
+
+class RealtimeEventType(StrEnum):
+    """Closed enum of SSE / Web Push event types (V1.1 §2.3). Publishing any
+    type outside this set is forbidden — isomorphic with the G6 active-
+    messaging whitelist. Adding a type requires editing this enum (which the
+    closed-enum acceptance test pins), so no wire type can slip in without a
+    schema change. Values are the dotted namespaces carried on the wire.
+    """
+
+    EVENT_DELIVERED = "event.delivered"
+    DRAFT_UPDATED = "draft.updated"
+    DRAFT_TRANSCRIPT_READY = "draft.transcript_ready"
+    TASK_CREATED = "task.created"
+    TASK_RESOLVED = "task.resolved"
+    SUMMARY_READY = "summary.ready"
+
+
+class LoginTokenType(StrEnum):
+    """One-time Web login credential kind (V1.1 §5): OTP = phone + a WhatsApp-
+    delivered code; magic link = a one-tap login link delivered over
+    WhatsApp. Both are one-time, rate-limited, and consumed on use (E7-T04).
+    """
+
+    OTP = "otp"
+    MAGIC_LINK = "magic_link"
