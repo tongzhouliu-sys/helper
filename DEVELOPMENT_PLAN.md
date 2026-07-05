@@ -569,7 +569,7 @@
 - **涉及目录**：`apps/worker/handlers/`, `apps/worker/deliver/`, `apps/worker/orchestrator/`, `apps/worker/tasks/`, `apps/api/channel/`
 - **验收标准**：集成测试驱动**已接线的 dispatch handler**（真 DB + fakeredis + 桩 WhatsApp）：入站文本产出草稿并回发三按钮；send 回调 enqueue 的 `deliver` 入口执行后雇员收到目标语言译文且事件落库；语音入站产出文字稿确认；`deliver`/`regenerate_draft`/`confirm_transcript` 均在 `WorkerSettings.functions` 注册。已知简化：事件类型默认 issue_request（编排层未内建分类器），语音需配置 ASR 密钥方可真机转写。
 - **状态**：
-  - [x] 已完成
+  - [x] 已完成 (058b1a0)
 
 ---
 ## Epic 7：Web 通道后端（对应 V1.1 里程碑 W-M1 / W-M2）
