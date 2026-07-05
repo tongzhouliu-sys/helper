@@ -33,6 +33,11 @@ def _sign(body: bytes, secret: str) -> str:
 @pytest.fixture(autouse=True)
 def _fake_redis(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("api.app.Redis", fakeredis.FakeAsyncRedis)
+    # api.app.create_pool builds a *real* arq/redis connection independent
+    # of the Redis class patched above; without this, tests would silently
+    # enqueue real jobs against whatever Redis happens to be reachable at
+    # REDIS_MAIN_URL (e.g. a developer's local docker-compose instance).
+    monkeypatch.setattr("api.app.create_pool", AsyncMock(return_value=AsyncMock()))
 
 
 @pytest.fixture
@@ -41,20 +46,23 @@ def known_wa_id() -> str:
 
 
 @pytest.fixture
-def space_id_lookup(monkeypatch: pytest.MonkeyPatch, known_wa_id: str) -> Iterator[AsyncMock]:
+def member_lookup(monkeypatch: pytest.MonkeyPatch, known_wa_id: str) -> Iterator[AsyncMock]:
     """Stand-in for the member repository: only `known_wa_id` resolves."""
-    space_id = "11111111-1111-1111-1111-111111111111"
+    member_row = {
+        "id": "22222222-2222-2222-2222-222222222222",
+        "space_id": "11111111-1111-1111-1111-111111111111",
+    }
 
-    async def fake_lookup(_engine: object, wa_id: str) -> str | None:
-        return space_id if wa_id == known_wa_id else None
+    async def fake_lookup(_engine: object, wa_id: str) -> dict[str, str] | None:
+        return member_row if wa_id == known_wa_id else None
 
     mock = AsyncMock(side_effect=fake_lookup)
-    monkeypatch.setattr("api.channel.router.find_space_id_by_wa_id", mock)
+    monkeypatch.setattr("api.channel.router.find_member_by_wa_id", mock)
     yield mock
 
 
 @pytest.fixture
-def client(settings: Settings, space_id_lookup: AsyncMock) -> Iterator[TestClient]:
+def client(settings: Settings, member_lookup: AsyncMock) -> Iterator[TestClient]:
     app = create_app(settings=settings)
     with TestClient(app) as test_client:
         yield test_client
@@ -205,3 +213,35 @@ def test_downstream_failure_is_dead_lettered_and_still_acked(
     dead_letters = client.portal.call(redis.lrange, "webhook:deadletter", 0, -1)
     assert len(dead_letters) == 1
     assert json.loads(dead_letters[0])["entry"][0]["id"] == "WABA_ID"
+
+
+def test_draft_callback_button_bypasses_inbox_stream(
+    client: TestClient, settings: Settings, known_wa_id: str
+) -> None:
+    """A draft-confirmation button (E2-T07) is control flow on an already-
+    generated draft, not conversational content: it must never land on the
+    inbox:{wa_id} Stream, even though the member is known and the message
+    passes idempotency/signature checks like any other."""
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    member_id = "22222222-2222-2222-2222-222222222222"
+    client.portal.call(
+        redis.set,
+        f"state:{member_id}",
+        json.dumps({"state": "draft_pending", "draft_id": "draft-1", "confirm_task_id": None}),
+    )
+    # fakeredis shares one in-memory server across this file's tests (same
+    # process, no explicit `server=`), so assert against the stream's
+    # length *delta* rather than assuming it starts empty.
+    stream_key = f"inbox:{known_wa_id}"
+    before = client.portal.call(redis.xlen, stream_key)
+
+    body = _load_bytes("button_reply_cancel.json")
+    signature = _sign(body, settings.meta_app_secret)
+    response = client.post(
+        "/webhook/whatsapp", content=body, headers={"x-hub-signature-256": signature}
+    )
+    assert response.status_code == 200
+
+    after = client.portal.call(redis.xlen, stream_key)
+    assert after == before
+    assert client.portal.call(redis.get, f"state:{member_id}") is None

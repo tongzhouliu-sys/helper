@@ -3,6 +3,8 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 import sentry_sdk
+from arq import create_pool
+from arq.connections import RedisSettings
 from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -23,6 +25,9 @@ def _make_lifespan(
         app.state.db_engine = create_async_engine(settings.database_url)
         app.state.redis_main = Redis.from_url(settings.redis_main_url)
         app.state.redis_draft = Redis.from_url(settings.redis_draft_url)
+        # Client-side arq pool: enqueues jobs (e.g. deliver, regenerate_draft)
+        # for apps/worker to run — api never executes them itself.
+        app.state.arq_pool = await create_pool(RedisSettings.from_dsn(settings.redis_main_url))
         logger.info("infrastructure clients initialized")
 
         try:
@@ -31,6 +36,7 @@ def _make_lifespan(
             await app.state.db_engine.dispose()
             await app.state.redis_main.aclose()
             await app.state.redis_draft.aclose()
+            await app.state.arq_pool.aclose()
             logger.info("infrastructure clients disposed")
 
     return lifespan

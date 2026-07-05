@@ -10,6 +10,12 @@ task so it never delays the ACK. Any failure after signature verification
 is caught, logged to a dead-letter list, and still answered with 200 —
 Meta retries aggressively on non-2xx, so a transient local failure must
 never look like a signature/auth problem to the caller (§7.1).
+
+Draft-confirmation button replies (send/modify/cancel, §5.5 item 1) are
+the one envelope type that never reaches that Stream: they're a
+control-flow action on an already-generated draft, not conversational
+content for the U1-U7 pipeline, so they're routed to callback.py's fast
+path instead (E2-T07).
 """
 
 import json
@@ -18,12 +24,16 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi.responses import PlainTextResponse, Response
+from schemas.drafts import InboundMessageType
 
+from api.channel.callback import DRAFT_CALLBACK_IDS, NoActiveDraftError, handle_draft_callback
 from api.channel.idempotency import claim_message_id
-from api.channel.members import find_space_id_by_wa_id
+from api.channel.members import find_member_by_wa_id
 from api.channel.outbound import send_text_message
 from api.channel.parsing import extract_envelopes
 from api.channel.security import SIGNATURE_HEADER, verify_signature
+from api.state.drafts import DraftStore
+from api.state.session import SessionStateMachine
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +90,9 @@ async def _process_payload(
 ) -> None:
     settings = request.app.state.settings
     redis_main = request.app.state.redis_main
+    redis_draft = request.app.state.redis_draft
     db_engine = request.app.state.db_engine
+    arq_pool = request.app.state.arq_pool
 
     for envelope in extract_envelopes(payload):
         is_new = await claim_message_id(redis_main, envelope.message_id)
@@ -88,8 +100,8 @@ async def _process_payload(
             logger.info("duplicate message_id=%s, dropping replay", envelope.message_id)
             continue
 
-        space_id = await find_space_id_by_wa_id(db_engine, envelope.wa_id)
-        if space_id is None:
+        member_row = await find_member_by_wa_id(db_engine, envelope.wa_id)
+        if member_row is None:
             logger.info("unknown wa_id=%s, discarding and replying with guidance", envelope.wa_id)
             background_tasks.add_task(
                 send_text_message,
@@ -98,6 +110,30 @@ async def _process_payload(
                 to_wa_id=envelope.wa_id,
                 body=UNKNOWN_NUMBER_GUIDANCE,
             )
+            continue
+
+        if (
+            envelope.message_type is InboundMessageType.BUTTON_REPLY
+            and envelope.button_id in DRAFT_CALLBACK_IDS
+        ):
+            try:
+                await handle_draft_callback(
+                    callback_id=envelope.button_id,
+                    member_id=str(member_row["id"]),
+                    space_id=member_row["space_id"],
+                    wa_id=envelope.wa_id,
+                    draft_store=DraftStore(redis_draft),
+                    session=SessionStateMachine(redis_main),
+                    db_engine=db_engine,
+                    arq_pool=arq_pool,
+                    token_secret=settings.confirmation_token_secret,
+                )
+            except NoActiveDraftError:
+                logger.info(
+                    "draft callback with no active draft: wa_id=%s button_id=%s",
+                    envelope.wa_id,
+                    envelope.button_id,
+                )
             continue
 
         await redis_main.xadd(

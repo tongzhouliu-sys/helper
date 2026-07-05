@@ -16,6 +16,7 @@ def valid_settings_env() -> dict[str, str]:
         "META_APP_SECRET": "test-app-secret",
         "META_ACCESS_TOKEN": "test-access-token",
         "META_PHONE_NUMBER_ID": "test-phone-number-id",
+        "CONFIRMATION_TOKEN_SECRET": "test-confirmation-token-secret",
     }
 
 

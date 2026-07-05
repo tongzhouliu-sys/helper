@@ -138,6 +138,15 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 - `send_draft_conflict_prompt()`：真正下发 E2-T03 的 `build_draft_conflict_prompt()` 载荷（补充到当前草稿 / 另起新事项两个按钮）。
 - `apps/worker/tests/orchestrator/test_delivery.py::test_generate_modify_redeliver_flow` 是本任务验收标准本身：桩环境（mock pywa 客户端 + mock LLM 客户端 + fakeredis 草稿域）走通 生成 → 下发 → 修改 → 二次下发 全流程。
 
+## 回调快路径与发送闸门（`apps/api/api/channel/callback.py`）
+
+- 草稿确认三按钮（`draft_send`/`draft_modify`/`draft_cancel`）在 webhook 请求内直接处理，**不**进 `inbox:{wa_id}` Stream——按钮回复是对已生成草稿的控制流操作，不是需要走 U1-U7 全流程的会话内容（`api/channel/router.py::_process_payload` 在入队前拦截）。
+- 三分支：`取消` = `cancel_draft()`（草稿域 `DEL` + 状态机复位到 IDLE，G4 无痕语义）；`修改` = 入队 `regenerate_draft` arq 任务，会话状态保持 DRAFT_PENDING 不变；`发送` = 签发 `ConfirmationToken`（`packages/schemas/schemas/tokens.py`，绑定 draft_id+member_id，5 分钟窗口）+ 入队 `deliver` 任务 + 写一行 `audit_log`（`confirmation_token_issued`）。
+- **本模块是全代码库唯一允许调用 `ConfirmationToken.issue()` 的地方**（G6 条目 1 送达闸门的签发端）；`deliver()`（E2-T08）只负责校验，不签发。
+- `apps/api/api/state/{drafts,session}.py` 是 `apps/worker/worker/state/{drafts,session}.py` 的逐字镜像——api 与 worker 是两个独立部署进程，都需要读写同一个 Redis key 空间（`draft:*`、`state:*`），但彼此不能 import 对方的内部模块，因此保留两份，靠人工比对保持一致（无第三方共享位置）。
+- **已知限制/后续任务**：按钮回复本身不带自由文本（WhatsApp 的 button_reply 只有 id，没有正文），所以「修改」分支目前只入队 `regenerate_draft`；真正"收集补充输入 → 合并 → 重新生成"的完整闭环，需要 worker 侧 `handlers/dispatch.py` 在成员处于 DRAFT_PENDING 时把下一条文本消息当作补充输入处理（尚未实现，留给后续任务，`worker/main.py` 的 `WorkerSettings.functions` 目前也还是空列表——`regenerate_draft`/`deliver` 的任务函数体本身是 E2-T08 及后续任务的范围）。
+- `apps/api/tests/channel/test_callback.py`：三分支单元测试（fakeredis + `AsyncMock` arq 池）+ 篡改/过期 token 校验失败两个用例；`send` 分支的 `audit_log` 落库验证需要真实迁移过的 Postgres（FK 约束到 `household_space`），本机不可达时自动跳过（与 `apps/worker/tests/handlers/test_binding.py` 同一模式）。`apps/api/tests/channel/test_router.py` 新增一个用例验证按钮回复确实不进 inbox Stream。
+
 ## 关键约定
 
 - Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。

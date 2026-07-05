@@ -185,3 +185,14 @@ share_grant = Table(
     ),
     Column("created_at", TIMESTAMP(timezone=True), nullable=False),
 )
+
+audit_log = Table(
+    "audit_log",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("action", Text, nullable=False),
+    Column("object_ref", Text, nullable=False),
+    Column("ts", TIMESTAMP(timezone=True), nullable=False),
+)

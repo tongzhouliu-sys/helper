@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
     meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
 
+    #: Signs ConfirmationToken (§5.5 item 1, G6): the send gate that
+    #: deliver() (E2-T08) requires and that only the confirm-button
+    #: callback (this task) is allowed to issue.
+    confirmation_token_secret: str = Field(alias="CONFIRMATION_TOKEN_SECRET")
+
 
 @lru_cache
 def get_settings() -> Settings:
