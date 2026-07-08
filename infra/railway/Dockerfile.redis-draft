@@ -1,0 +1,7 @@
+# Ephemeral Redis for the draft domain (P5/G4: cancel = destroy, no trace).
+# Railway's managed Redis plugin always persists data, which violates the
+# "cancel ≡ DEL, no RDB/AOF on disk" invariant. This container runs Redis
+# with persistence explicitly disabled.
+FROM redis:7-alpine
+EXPOSE 6379
+CMD ["redis-server", "--appendonly", "no", "--save", "", "--port", "6379"]

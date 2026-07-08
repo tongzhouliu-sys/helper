@@ -1,0 +1,7 @@
+# LiteLLM Proxy for Railway deployment.
+# Bundles the router config into the official image so the service is
+# self-contained (no volume mount needed, unlike docker-compose).
+FROM ghcr.io/berriai/litellm:main-latest
+COPY infra/llm/router.yaml /app/config.yaml
+EXPOSE 4000
+CMD ["--config", "/app/config.yaml", "--port", "4000"]

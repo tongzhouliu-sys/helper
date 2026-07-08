@@ -1,5 +1,7 @@
 # AI 家庭协作沟通平台
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/tongzhouliu-sys/helper&referralCode=)
+
 WhatsApp 优先的家庭雇佣沟通与共识沉淀平台。产品与技术依据见：
 
 - 《家庭协作沟通平台_产品架构方案_V1.0.md》
@@ -146,6 +148,24 @@ assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_conte
 - `apps/api/api/state/{drafts,session}.py` 是 `apps/worker/worker/state/{drafts,session}.py` 的逐字镜像——api 与 worker 是两个独立部署进程，都需要读写同一个 Redis key 空间（`draft:*`、`state:*`），但彼此不能 import 对方的内部模块，因此保留两份，靠人工比对保持一致（无第三方共享位置）。
 - **已知限制/后续任务**：按钮回复本身不带自由文本（WhatsApp 的 button_reply 只有 id，没有正文），所以「修改」分支目前只入队 `regenerate_draft`；真正"收集补充输入 → 合并 → 重新生成"的完整闭环，需要 worker 侧 `handlers/dispatch.py` 在成员处于 DRAFT_PENDING 时把下一条文本消息当作补充输入处理（尚未实现，留给后续任务，`worker/main.py` 的 `WorkerSettings.functions` 目前也还是空列表——`regenerate_draft`/`deliver` 的任务函数体本身是 E2-T08 及后续任务的范围）。
 - `apps/api/tests/channel/test_callback.py`：三分支单元测试（fakeredis + `AsyncMock` arq 池）+ 篡改/过期 token 校验失败两个用例；`send` 分支的 `audit_log` 落库验证需要真实迁移过的 Postgres（FK 约束到 `household_space`），本机不可达时自动跳过（与 `apps/worker/tests/handlers/test_binding.py` 同一模式）。`apps/api/tests/channel/test_router.py` 新增一个用例验证按钮回复确实不进 inbox Stream。
+
+## Railway 一键部署
+
+点击仓库顶部的 **Deploy on Railway** 按钮即可将 API 服务部署到 Railway。完整的多服务部署（API + Worker + Console + LiteLLM + Postgres + Redis ×2）请参阅 [Railway 部署指南](infra/railway/deploy-guide.md)。
+
+Railway 配置文件位于 `infra/railway/`：
+
+```text
+railway.json                          # 根配置（一键部署入口 → API 服务）
+infra/railway/
+├── api.railway.json                  # API 服务
+├── worker.railway.json               # Worker 服务
+├── console.railway.json              # Console 服务
+├── litellm.railway.json              # LiteLLM 代理
+├── redis-draft.railway.json          # 草稿 Redis（无持久化）
+├── Dockerfile.litellm                # LiteLLM 镜像
+└── Dockerfile.redis-draft            # 无持久化 Redis 镜像
+```
 
 ## 关键约定
 
