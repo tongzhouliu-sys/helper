@@ -8,7 +8,7 @@
 
 | 服务 | 来源 | 说明 |
 |---|---|---|
-| **api** | `infra/docker/Dockerfile.api` | FastAPI 主服务（WhatsApp 网关 + Console API + 发送闸门） |
+| **api** | `infra/docker/Dockerfile.api` | FastAPI 主服务（Google OAuth + WhatsApp 网关 + Console API） |
 | **worker** | `infra/docker/Dockerfile.worker` | arq 后台 worker（ASR/TTS/生成/翻译/总结） |
 | **console** | `infra/docker/Dockerfile.console` | Next.js 管理面板（雇主工作台 + 雇员 PWA） |
 | **litellm** | `infra/railway/Dockerfile.litellm` | LiteLLM Proxy（逻辑模型→供应商路由） |
@@ -21,16 +21,11 @@
 1. [Railway 账号](https://railway.com)（Hobby 或 Pro plan，Pro plan 支持多服务）
 2. GitHub 仓库已授权给 Railway
 3. 以下密钥/凭据准备就绪：
-   - Meta WhatsApp Business API 凭据（`META_VERIFY_TOKEN`、`META_APP_SECRET`、`META_ACCESS_TOKEN`、`META_PHONE_NUMBER_ID`）
-   - `CONFIRMATION_TOKEN_SECRET`（发送闸门签名密钥）
+   - `CONFIRMATION_TOKEN_SECRET`（发送闸门签名密钥，随机生成即可）
    - `ANTHROPIC_API_KEY`（LLM 供应商）
    - Embedding 服务凭据（`EMBED_BASE`、`EMBED_API_KEY`）
-
-## 方式一：一键部署（推荐）
-
-点击下方按钮，将自动创建一个新的 Railway 项目并部署 API 服务：
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/tongzhouliu-sys/helper&referralCode=)
+   - **可选**：Google OAuth 凭据（`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`）— 需要先在 [Google Cloud Console](https://console.cloud.google.com) 创建 OAuth 2.0 客户端
+   - **可选**：Meta WhatsApp Business API 凭据（`META_VERIFY_TOKEN`、`META_APP_SECRET`、`META_ACCESS_TOKEN`、`META_PHONE_NUMBER_ID`）— 省略则运行在纯 Web 模式
 
 > **注意**：一键部署默认只创建 API 服务。部署完成后，需要按照下方「手动添加其余服务」步骤添加 Worker、Console 等服务。
 
@@ -123,6 +118,14 @@ META_PHONE_NUMBER_ID=<your-phone-number-id>
 # 发送闸门签名密钥
 CONFIRMATION_TOKEN_SECRET=<generate-a-random-secret>
 
+# Google OAuth 2.0（可选，省略则禁用 Google 登录）
+# 在 Google Cloud Console 创建 OAuth 2.0 Client ID（Web 应用类型）
+# Authorised redirect URI 必须填写 API 服务的实际公开域名
+GOOGLE_CLIENT_ID=<your-google-client-id>.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+GOOGLE_REDIRECT_URI=https://<api-service-public-domain>/auth/google/callback
+APP_ORIGIN=https://<console-service-public-domain>
+
 # LiteLLM 网关 — 指向 litellm 服务的内部地址
 LITELLM_API_BASE=http://${{litellm.RAILWAY_PRIVATE_DOMAIN}}:4000
 LITELLM_MASTER_KEY=<generate-a-random-key>
@@ -188,6 +191,10 @@ railway run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id
 | `EMBED_BASE` | litellm | Embedding 服务地址 | `https://...` |
 | `EMBED_API_KEY` | litellm | Embedding 服务密钥 | API Key |
 | `NEXT_PUBLIC_API_BASE_URL` | console | API 公开域名 | `https://api.xxx.railway.app` |
+| `GOOGLE_CLIENT_ID` | api | Google OAuth Client ID（可选） | `xxxx.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | api | Google OAuth Client Secret（可选） | Google Cloud Console 获取 |
+| `GOOGLE_REDIRECT_URI` | api | OAuth 回调地址，必须与 Google 后台注册一致（可选） | `https://api.xxx.railway.app/auth/google/callback` |
+| `APP_ORIGIN` | api | Console 前端公开域名，用于 OAuth 跳回（可选） | `https://console.xxx.railway.app` |
 | `PORT` | api, console | Railway 自动注入的端口 | 自动 |
 
 ## Railway 配置文件说明

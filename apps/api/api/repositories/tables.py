@@ -39,7 +39,8 @@ member = Table(
     Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
     Column("role", Text, nullable=False),
     Column("preferred_language", Text, nullable=False),
-    Column("wa_id", Text, nullable=False),
+    Column("wa_id", Text, nullable=True),       # nullable: Google-only users have no WA number
+    Column("google_sub", Text, nullable=True),  # Google OAuth subject identifier
     Column("phone_enc", Text),
     Column("status", Text, nullable=False),
     Column("created_at", TIMESTAMP(timezone=True), nullable=False),

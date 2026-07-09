@@ -188,9 +188,14 @@ async def deliver(
 
     send_result = (
         await outbound.send_text(recipient_row["wa_id"], translation.text)
-        if decision.send_whatsapp
+        if decision.send_whatsapp and recipient_row["wa_id"] is not None
         else None
     )
+    if decision.send_whatsapp and recipient_row["wa_id"] is None:
+        logger.info(
+            "deliver: skipping WhatsApp send for member_id=%s — wa_id is None (web-only account)",
+            recipient_row["id"],
+        )
     if decision.publish_web and web_port is None:
         logger.warning(
             "deliver() routed to web for member_id=%s but no web_port wired; "

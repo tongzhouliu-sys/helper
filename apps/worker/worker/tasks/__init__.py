@@ -43,32 +43,39 @@ def _build_speech_provider(settings: Settings) -> SpeechProvider | None:
 async def startup(ctx: dict[str, Any]) -> None:
     settings = get_settings()
     engine = create_async_engine(settings.database_url)
-    client = WhatsApp(phone_id=settings.meta_phone_number_id, token=settings.meta_access_token)
-    outbound = OutboundClient(client)
+
+    # WhatsApp client is optional: omit META credentials to run in web-only mode.
+    wa_client: WhatsApp | None = None
+    if settings.meta_access_token and settings.meta_phone_number_id:
+        wa_client = WhatsApp(
+            phone_id=settings.meta_phone_number_id,
+            token=settings.meta_access_token,
+        )
+    else:
+        logger.info(
+            "META_ACCESS_TOKEN / META_PHONE_NUMBER_ID not set — "
+            "running in web-only mode, WhatsApp outbound disabled"
+        )
+
+    outbound = OutboundClient(wa_client)  # type: ignore[arg-type]
     redis_draft = Redis.from_url(settings.redis_draft_url)
 
     ctx["db_engine"] = engine
-    # Shared by job/cron functions that need generation, template sends, or
-    # the WhatsApp client. arq populates ctx["redis"] (redis-main) itself.
     ctx["llm_client"] = LLMClient(
         settings.llm_api_base,
         settings.llm_api_key,
-        cost_recorder=CostRecorder(ctx["redis"]),  # §9 per-space cost accounting
+        cost_recorder=CostRecorder(ctx["redis"]),
     )
     ctx["prompt_loader"] = PromptLoader()
-    ctx["wa_client"] = client
+    ctx["wa_client"] = wa_client   # may be None in web-only mode
     ctx["template_registry"] = load_template_registry()
     ctx["storage"] = LocalStorage(Path(settings.export_dir))
 
-    # Live conversation loop (M5.1): draft domain + session + transcript +
-    # outbound + send-gate secret, consumed by the dispatch handler and the
-    # deliver / regenerate_draft / confirm_transcript arq entrypoints.
     ctx["redis_draft"] = redis_draft
     ctx["draft_store"] = DraftStore(redis_draft)
     ctx["session"] = SessionStateMachine(ctx["redis"])
     ctx["transcript_store"] = PendingTranscriptStore(ctx["redis"])
     ctx["outbound"] = outbound
-    # delivery routing → Web realtime (E7-T06) + offline Web Push (E7-T11).
     ctx["web_port"] = WebPort(ctx["redis"], engine=engine, push_sender=build_web_push_sender())
     ctx["token_secret"] = settings.confirmation_token_secret
 
@@ -80,7 +87,7 @@ async def startup(ctx: dict[str, Any]) -> None:
         session=ctx["session"],
         transcript_store=ctx["transcript_store"],
         outbound=outbound,
-        wa_client=client,
+        wa_client=wa_client,
         speech_provider=_build_speech_provider(settings),
     )
     handler = make_dispatch_handler(engine, outbound, settings, conversation)

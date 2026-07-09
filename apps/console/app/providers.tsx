@@ -29,6 +29,11 @@ const resources = [
   { name: "consensus", list: "/consensus", meta: { label: "共识状态矩阵" } },
   { name: "summaries", list: "/summaries", meta: { label: "总结与导出" } },
   { name: "audit", list: "/audit", meta: { label: "审计日志" } },
+  {
+    name: "wa-binding",
+    list: "/settings/wa-binding",
+    meta: { label: "WhatsApp 绑定" },
+  },
 ];
 
 export function Providers({ children }: { children: React.ReactNode }) {

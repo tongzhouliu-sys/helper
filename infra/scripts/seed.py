@@ -81,8 +81,16 @@ def _placeholder_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--owner-wa-id", required=True, help="Owner's WhatsApp id (P4 routing key)")
-    parser.add_argument("--helper-wa-id", required=True, help="Helper's WhatsApp id")
+    parser.add_argument(
+        "--owner-wa-id",
+        default=None,
+        help="Owner's WhatsApp id (P4 routing key). Optional when using Google OAuth login.",
+    )
+    parser.add_argument(
+        "--helper-wa-id",
+        default=None,
+        help="Helper's WhatsApp id. Optional when using Google OAuth login.",
+    )
     parser.add_argument("--canonical-language", default="zh", help="Space's FKB母本 language")
     parser.add_argument(
         "--language-set",
@@ -128,7 +136,7 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                             space_id=space_id,
                             role=MemberRole.OWNER.value,
                             preferred_language=owner_language,
-                            wa_id=args.owner_wa_id,
+                            wa_id=args.owner_wa_id or None,   # None = Google-only account
                             status=MemberStatus.INVITED.value,
                         ),
                         dict(
@@ -136,7 +144,7 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                             space_id=space_id,
                             role=MemberRole.HELPER.value,
                             preferred_language=args.helper_language,
-                            wa_id=args.helper_wa_id,
+                            wa_id=args.helper_wa_id or None,  # None = Google-only account
                             status=MemberStatus.INVITED.value,
                         ),
                     ]
@@ -152,10 +160,14 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                 )
             )
 
-            # Default channel preferences (V1.1 §3): the helper defaults to
-            # whatsapp=primary (web off until they opt into the PWA, P12); the
-            # owner is dual-channel (web available as secondary — whatsapp stays
-            # primary so default routing behaves exactly like V1.0).
+            # Channel preferences depend on whether WA ids were provided.
+            # With WA: whatsapp=primary (V1.0 default routing)
+            # Without WA: web=primary, whatsapp=off (web-only mode)
+            owner_wa_pref = ChannelPreference.PRIMARY.value if args.owner_wa_id else ChannelPreference.OFF.value
+            owner_web_pref = ChannelPreference.SECONDARY.value if args.owner_wa_id else ChannelPreference.PRIMARY.value
+            helper_wa_pref = ChannelPreference.PRIMARY.value if args.helper_wa_id else ChannelPreference.OFF.value
+            helper_web_pref = ChannelPreference.OFF.value if args.helper_wa_id else ChannelPreference.PRIMARY.value
+
             await conn.execute(
                 member_channel.insert().values(
                     [
@@ -163,33 +175,32 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                             id=uuid.uuid4(),
                             member_id=owner_id,
                             channel=Channel.WHATSAPP.value,
-                            preference=ChannelPreference.PRIMARY.value,
+                            preference=owner_wa_pref,
                         ),
                         dict(
                             id=uuid.uuid4(),
                             member_id=owner_id,
                             channel=Channel.WEB.value,
-                            preference=ChannelPreference.SECONDARY.value,
+                            preference=owner_web_pref,
                         ),
                         dict(
                             id=uuid.uuid4(),
                             member_id=helper_id,
                             channel=Channel.WHATSAPP.value,
-                            preference=ChannelPreference.PRIMARY.value,
+                            preference=helper_wa_pref,
                         ),
                         dict(
                             id=uuid.uuid4(),
                             member_id=helper_id,
                             channel=Channel.WEB.value,
-                            preference=ChannelPreference.OFF.value,
+                            preference=helper_web_pref,
                         ),
                     ]
                 )
             )
-
-            entry_id = uuid.uuid4()
             canonical_text = "厨房台面每日擦拭一次"
             translated_text = "Wipe the kitchen counter once a day."
+            entry_id = uuid.uuid4()
             await conn.execute(
                 fkb_entry.insert().values(
                     id=entry_id,

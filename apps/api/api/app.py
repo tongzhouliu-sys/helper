@@ -6,6 +6,7 @@ import sentry_sdk
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -14,6 +15,8 @@ from api.logging import configure_logging
 from api.middleware import TraceIdMiddleware
 from api.realtime.router import router as realtime_router
 from api.routers.audit import router as audit_router
+from api.routers.google_auth import router as google_auth_router
+from api.routers.wa_binding import router as wa_binding_router
 from api.routers.auth import router as auth_router
 from api.routers.comm.drafts import router as comm_drafts_router
 from api.routers.comm.me import router as comm_me_router
@@ -73,7 +76,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="household-api", lifespan=_make_lifespan(settings))
     app.state.settings = settings
     app.add_middleware(TraceIdMiddleware)
+
+    # CORS: needed for the Google OAuth redirect and the frontend-to-API calls.
+    # APP_ORIGIN is the console base URL; allow it explicitly and keep the list
+    # tight — no wildcard in production.
+    allowed_origins = (
+        [settings.app_origin]
+        if settings.app_origin
+        else ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
     app.include_router(whatsapp_router)
+    app.include_router(google_auth_router)
+    app.include_router(wa_binding_router)
     app.include_router(auth_router)
     app.include_router(space_router)
     app.include_router(members_router)

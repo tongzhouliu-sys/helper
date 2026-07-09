@@ -63,6 +63,8 @@ _VOICE_CALLBACK_IDS = frozenset({_CALLBACK_VOICE_CONFIRM, _CALLBACK_VOICE_RERECO
 @router.get("/webhook/whatsapp")
 async def verify_webhook(request: Request) -> Response:
     settings = request.app.state.settings
+    if not settings.meta_verify_token:
+        return PlainTextResponse("whatsapp not configured", status_code=503)
     params = request.query_params
     mode = params.get("hub.mode")
     token = params.get("hub.verify_token")
@@ -76,6 +78,8 @@ async def verify_webhook(request: Request) -> Response:
 @router.post("/webhook/whatsapp")
 async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -> Response:
     settings = request.app.state.settings
+    if not settings.meta_app_secret:
+        return PlainTextResponse("whatsapp not configured", status_code=503)
     body = await request.body()
     signature = request.headers.get(SIGNATURE_HEADER)
 

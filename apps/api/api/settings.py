@@ -3,6 +3,10 @@
 Required fields have no default: constructing Settings() with any of them
 missing raises pydantic's ValidationError immediately, so a misconfigured
 process fails at boot with a clear message rather than at first request.
+
+WhatsApp (META_*) and Google OAuth fields are optional: omitting them disables
+the respective channel/login method instead of preventing the process from
+booting. This lets a web-only deployment skip WhatsApp credentials entirely.
 """
 
 from functools import lru_cache
@@ -24,22 +28,28 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = Field(default=None, alias="SENTRY_DSN")
 
     #: Read-slot for the KMS-managed key that encrypts member.phone_enc (§8).
-    #: Resolving this into actual key material is out of scope here; whichever
-    #: task first writes phone_enc wires the KMS SDK call behind this id.
     phone_encryption_key_id: str | None = Field(default=None, alias="PHONE_ENCRYPTION_KEY_ID")
 
-    #: Meta WhatsApp Cloud API (§4.1). All four required: the webhook can't
-    #: verify signatures or do the GET handshake without them, and the
-    #: unknown-number guidance reply can't be sent without an access token.
-    meta_verify_token: str = Field(alias="META_VERIFY_TOKEN")
-    meta_app_secret: str = Field(alias="META_APP_SECRET")
-    meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
-    meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
+    #: Meta WhatsApp Cloud API (§4.1). All four are optional: omitting them
+    #: disables WhatsApp channel entirely (web-only mode). When set, the
+    #: webhook verifies signatures and the gateway can send outbound messages.
+    meta_verify_token: str | None = Field(default=None, alias="META_VERIFY_TOKEN")
+    meta_app_secret: str | None = Field(default=None, alias="META_APP_SECRET")
+    meta_access_token: str | None = Field(default=None, alias="META_ACCESS_TOKEN")
+    meta_phone_number_id: str | None = Field(default=None, alias="META_PHONE_NUMBER_ID")
 
     #: Signs ConfirmationToken (§5.5 item 1, G6): the send gate that
     #: deliver() (E2-T08) requires and that only the confirm-button
     #: callback (this task) is allowed to issue.
     confirmation_token_secret: str = Field(alias="CONFIRMATION_TOKEN_SECRET")
+
+    #: Google OAuth 2.0 (optional). Omitting these disables Google login.
+    #: GOOGLE_REDIRECT_URI must match the URI registered in Google Cloud Console.
+    #: APP_ORIGIN is the frontend base URL used to redirect the user after login.
+    google_client_id: str | None = Field(default=None, alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str | None = Field(default=None, alias="GOOGLE_CLIENT_SECRET")
+    google_redirect_uri: str | None = Field(default=None, alias="GOOGLE_REDIRECT_URI")
+    app_origin: str | None = Field(default=None, alias="APP_ORIGIN")
 
 
 @lru_cache

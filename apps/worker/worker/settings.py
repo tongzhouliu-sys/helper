@@ -18,8 +18,11 @@ class Settings(BaseSettings):
     #: draft from here, and the live conversation handler writes it here.
     redis_draft_url: str = Field(alias="REDIS_DRAFT_URL")
 
-    meta_access_token: str = Field(alias="META_ACCESS_TOKEN")
-    meta_phone_number_id: str = Field(alias="META_PHONE_NUMBER_ID")
+    #: Meta WhatsApp Cloud API credentials (optional). When absent, the worker
+    #: skips WhatsApp client init and only routes messages over Web (SSE/Push).
+    #: Outbound jobs check wa_client is not None before sending.
+    meta_access_token: str | None = Field(default=None, alias="META_ACCESS_TOKEN")
+    meta_phone_number_id: str | None = Field(default=None, alias="META_PHONE_NUMBER_ID")
 
     #: Send gate (§5.5 item 1, G6): deliver() verifies the confirmation_token
     #: the api signed with the same secret.

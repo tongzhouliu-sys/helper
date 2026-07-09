@@ -19,5 +19,5 @@ WORKDIR /app
 COPY --from=build /app /app
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-# Trust the platform's env injection (RDS/Tair/OSS access positions).
-CMD ["uvicorn", "api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+# Use shell form so Railway's $PORT is expanded at runtime.
+CMD ["sh", "-c", "uvicorn api.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
