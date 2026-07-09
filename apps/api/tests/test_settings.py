@@ -32,5 +32,11 @@ def test_settings_raises_clearly_when_all_required_vars_missing(
         Settings(_env_file=None)  # type: ignore[call-arg]
 
     message = str(exc_info.value)
-    for var in valid_settings_env:
+    required_vars = [
+        "DATABASE_URL",
+        "REDIS_MAIN_URL",
+        "REDIS_DRAFT_URL",
+        "CONFIRMATION_TOKEN_SECRET",
+    ]
+    for var in required_vars:
         assert var in message

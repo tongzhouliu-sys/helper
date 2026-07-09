@@ -126,7 +126,10 @@ CONFIRMATION_TOKEN_SECRET=your_secure_random_string # 用于对称签发与校�
 # --- LLM 网关 (LiteLLM 配置) ---
 LITELLM_API_BASE=http://litellm:4000
 LITELLM_MASTER_KEY=sk-household-prod-key         # LiteLLM 的访问 Key
-ANTHROPIC_API_KEY=your_anthropic_api_key         # 注入 LiteLLM 容器，调用 Claude 3.5 模型
+LLM_API_BASE=https://api.openai.com/v1           # OpenAI 兼容 API 基础地址
+LLM_API_KEY=your_llm_api_key                     # OpenAI 兼容 API 授权 Key
+GEN_MAIN_MODEL=gpt-4o                            # 主模型模型 ID
+GEN_LIGHT_MODEL=gpt-4o-mini                      # 轻量模型模型 ID
 EMBED_BASE=your_embedding_api_base               # 向量模型 API 基础地址（如 Ollama 或第三方）
 EMBED_API_KEY=your_embedding_api_key             # 向量模型授权 Key
 

@@ -22,7 +22,10 @@
 2. GitHub 仓库已授权给 Railway
 3. 以下密钥/凭据准备就绪：
    - `CONFIRMATION_TOKEN_SECRET`（发送闸门签名密钥，随机生成即可）
-   - `ANTHROPIC_API_KEY`（LLM 供应商）
+   - `LLM_API_BASE`（OpenAI 兼容的 API 基础地址）
+   - `LLM_API_KEY`（OpenAI 兼容的 API 密钥）
+   - `GEN_MAIN_MODEL`（主生成/翻译任务的模型 ID，例如 `gpt-4o` 或 `deepseek-chat`）
+   - `GEN_LIGHT_MODEL`（轻量化意图/任务模型 ID，例如 `gpt-4o-mini`）
    - Embedding 服务凭据（`EMBED_BASE`、`EMBED_API_KEY`）
    - **可选**：Google OAuth 凭据（`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`）— 需要先在 [Google Cloud Console](https://console.cloud.google.com) 创建 OAuth 2.0 客户端
    - **可选**：Meta WhatsApp Business API 凭据（`META_VERIFY_TOKEN`、`META_APP_SECRET`、`META_ACCESS_TOKEN`、`META_PHONE_NUMBER_ID`）— 省略则运行在纯 Web 模式
@@ -134,7 +137,10 @@ LITELLM_MASTER_KEY=<generate-a-random-key>
 #### LiteLLM 服务专有变量
 
 ```env
-ANTHROPIC_API_KEY=<your-anthropic-key>
+LLM_API_BASE=<your-openai-compatible-base-url>
+LLM_API_KEY=<your-openai-compatible-api-key>
+GEN_MAIN_MODEL=<your-gen-main-model-id, e.g., gpt-4o or deepseek-chat>
+GEN_LIGHT_MODEL=<your-gen-light-model-id, e.g., gpt-4o-mini>
 EMBED_BASE=<your-embedding-service-base-url>
 EMBED_API_KEY=<your-embedding-api-key>
 LITELLM_MASTER_KEY=<same-as-shared>
@@ -187,7 +193,10 @@ railway run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id
 | `CONFIRMATION_TOKEN_SECRET` | api, worker | 发送闸门 JWT 密钥 | 随机生成 |
 | `LITELLM_API_BASE` | worker | LiteLLM 网关地址 | `http://litellm.railway.internal:4000` |
 | `LITELLM_MASTER_KEY` | worker, litellm | LiteLLM 访问密钥 | 随机生成 |
-| `ANTHROPIC_API_KEY` | litellm | Anthropic API Key | `sk-ant-...` |
+| `LLM_API_BASE` | litellm | OpenAI 兼容 API 基础地址 | `https://api.openai.com/v1` |
+| `LLM_API_KEY` | litellm | OpenAI 兼容 API 密钥 | `sk-...` |
+| `GEN_MAIN_MODEL` | litellm | 主生成模型 ID | `gpt-4o` |
+| `GEN_LIGHT_MODEL` | litellm | 轻量化意图模型 ID | `gpt-4o-mini` |
 | `EMBED_BASE` | litellm | Embedding 服务地址 | `https://...` |
 | `EMBED_API_KEY` | litellm | Embedding 服务密钥 | API Key |
 | `NEXT_PUBLIC_API_BASE_URL` | console | API 公开域名 | `https://api.xxx.railway.app` |

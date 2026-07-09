@@ -59,7 +59,10 @@ services:
     volumes:
       - ../llm/router.yaml:/app/config.yaml:ro
     environment:
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      GEN_MAIN_MODEL: ${GEN_MAIN_MODEL:-}
+      GEN_LIGHT_MODEL: ${GEN_LIGHT_MODEL:-}
       EMBED_BASE: ${EMBED_BASE:-}
       EMBED_API_KEY: ${EMBED_API_KEY:-}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-household-local}

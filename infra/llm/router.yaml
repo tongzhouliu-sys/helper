@@ -6,12 +6,16 @@
 model_list:
   - model_name: gen-main # U2 / U3 / U6 — generation & translation quality
     litellm_params:
-      model: anthropic/claude-sonnet-latest
-      api_key: os.environ/ANTHROPIC_API_KEY
+      model: os.environ/GEN_MAIN_MODEL
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY
+      custom_llm_provider: openai
   - model_name: gen-light # intent normalization / U5 判定 / U7 比对 — cost-sensitive
     litellm_params:
-      model: anthropic/claude-haiku-latest
-      api_key: os.environ/ANTHROPIC_API_KEY
+      model: os.environ/GEN_LIGHT_MODEL
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY
+      custom_llm_provider: openai
   - model_name: embed # FKB retrieval (bge-m3, §5.3)
     litellm_params:
       model: openai/bge-m3
