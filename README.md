@@ -1,174 +1,375 @@
-# AI 家庭协作沟通平台
+# AI 家庭协作沟通平台 (AI Household Collaboration Platform)
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/tongzhouliu-sys/helper&referralCode=)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/tongzhouliu-sys/helper)
 
-WhatsApp 优先的家庭雇佣沟通与共识沉淀平台。产品与技术依据见：
+AI 家庭协作沟通平台是一个以 **WhatsApp 优先、Web 协同**的双通道家庭协作沟通与共识沉淀平台。系统作为雇主（Owner）、雇员（Helper）和中介（Agency）之间的良性沟通桥梁，以 **AI 作为第四角色**作为沟通润滑剂与共识结晶中枢，以家庭内部达成的**长期规则共识（FKB - Family Knowledge Base，家庭知识库）**为核心资产。
 
-- 《家庭协作沟通平台_产品架构方案_V1.0.md》
-- 《家庭协作沟通平台_技术开发方案_V1.0.md》
-- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) —— 唯一执行计划，开发前必读
+---
 
-## 仓库结构
+## 📖 目录
+
+1. [项目简介与价值](#-项目简介与价值)
+2. [核心功能](#-核心功能)
+3. [技术架构](#-技术架构)
+4. [系统业务与数据流程](#-系统业务与数据流程)
+5. [项目结构](#-项目结构)
+6. [技术栈](#-技术栈)
+7. [快速开始](#-快速开始)
+8. [部署指南](#-部署指南)
+9. [数据库与初始化](#-数据库与初始化)
+10. [API 文档概览](#-api-文档概览)
+11. [定时任务](#-定时任务)
+12. [开发指南](#-开发指南)
+13. [常见问题 (FAQ)](#-常见问题-faq)
+14. [待改进建议](#-待改进建议)
+15. [License](#-license)
+
+---
+
+## 🌟 项目简介与价值
+
+本系统旨在解决涉外家庭雇佣（如雇佣菲佣、印尼佣）中因**语言不通、文化差异、规程模糊**导致的日常摩擦。
+系统的核心价值主张是：**沟通的目的在于沉淀规则，达成共识。**
+
+- **对称 Human-in-the-Loop (HITL) 协议**：原始表达经由 AI 整理、翻译成受众母语后，必须先由表达者本人在草稿域确认，方可正式送达共同存储区，消解情绪性表达。
+- **共识大于日志**：常规的沟通记录在闭环后可被 AI 提议沉淀为家庭长期规范条目（FKB Entry）。
+- **坚守非监督底线**：严禁引入 GPS 定位、工时打卡、星级评分或扣款罚款等监控手段，基调始终为“协作与改善”。
+
+---
+
+## ⚡ 核心功能
+
+- 💬 **双通道沟通（WhatsApp + Web）**：雇主使用 Web 工作台/WhatsApp，雇员使用移动端 PWA/WhatsApp 进行全方位无缝双向双语沟通。
+- 🎙️ **智能语音转写与播报**：支持网页录音 (Opus/WebM) 经 ASR 转写、AI 草稿组织，以及接收端 Azure 拟人化 TTS 语音播报。
+- 📚 **家庭共识知识库 (FKB)**：层级式（L1 事实 - L5 改善）家庭规程母本维护，且新发布条目会触发多语译文“冻结”，防止标准漂移。
+- 📋 **渐进式入职培训包**：将 FKB 规则切片，按时限（第 1 天安全红线、第 1 周硬性标准）向新雇员推送不同强度的理解确认任务。
+- 📊 **周期性工作总结**：定时生成周/月双语总结（月总结可导出 PDF 分发中介），固定“已改善、认可、进行中、需注意”结构，杜绝虚构。
+- 🔒 **严格的安全与隐私合规**：可见性三域隔离（私密草稿域、双方域、定向中介域）；送达内容 append-only 且完全只读；数据支持 PDPA 一键注销清除。
+
+---
+
+## 🛠️ 技术架构
+
+系统基于**模块化单体 + 异步 Worker 任务队列**的解耦物理架构：
+
+```mermaid
+graph TD
+    %% 角色与端口
+    Owner[雇主 Owner] <-->|WhatsApp / Web Console| API[FastAPI API 进程]
+    Helper[雇员 Helper] <-->|WhatsApp / Web PWA| API
+    Agency[中介 Agency] <-->|PDF / 共享链接| API
+
+    %% API 进程子系统
+    subgraph apps/api
+        Webhook[WhatsApp Webhook 网关]
+        Auth[统一认证 Cookie / OTP / 魔法链接]
+        ConsoleAPI[控制台 API]
+        SSE[SSE 实时推送端点]
+    end
+
+    %% 存储基础设施
+    subgraph Storage
+        PG[(Postgres 16 + pgvector)]
+        RedisMain[(Redis Main - 队列/状态机/去重)]
+        RedisDraft[(Redis Draft - 草稿域 - 关持久化)]
+        OSS[(OSS/S3 对象存储 - 媒体/导出件)]
+    end
+
+    %% Worker 进程子系统
+    subgraph apps/worker
+        Dispatcher[Stream 消费者分发器]
+        WorkerTasks[arq Worker 异步任务]
+    end
+
+    %% 外部依赖服务
+    subgraph External
+        Meta[Meta Cloud Graph API]
+        MaaS[LiteLLM Gateway / MaaS 网关]
+        ASR[Whisper ASR 语音识别]
+        TTS[Azure TTS 语音合成]
+    end
+
+    %% 关联流
+    API -->|入队/状态| RedisMain
+    API -->|读写| PG
+    API -->|草稿 DEL| RedisDraft
+    WorkerTasks <-->|顺序 XREADGROUP| RedisMain
+    WorkerTasks -->|写入| PG
+    WorkerTasks -->|OSS 上传| OSS
+    WorkerTasks -->|API 调用| External
+    API -->|SSE 推送| SSE
+```
+
+---
+
+## 🔄 系统业务与数据流程
+
+### 日常沟通与发送闸门流程（F1 流程）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Owner as 雇主 Owner
+    participant Web as Web 网页 / WhatsApp
+    participant API as FastAPI API 进程
+    participant RD as Redis Draft (草稿库)
+    participant Worker as arq Worker 进程
+    participant PG as PostgreSQL 数据库
+    participant Helper as 雇员 Helper
+
+    Owner ->> Web: 输入速记（语音/文本/拍照）
+    Web ->> API: 创建草稿请求 POST /comm/drafts
+    Note over API: 校验是否处于冲突状态 (DRAFT_PENDING)
+    API ->> Worker: 调度 ASR 转写 / AI 意图识别 (U1)
+    Worker ->> RD: 写入草稿元数据
+    Worker -->> Web: 网页接收 SSE 通知 draft.updated
+    Owner ->> Web: 查看对照译文，点击【确认发送】
+    Web ->> API: 触发确认 POST /comm/drafts/{id}/confirm
+    API ->> API: 生成 ConfirmationToken (HMAC 5分钟有效)
+    API ->> Worker: 入队 deliver 异步任务 (带 Token)
+    API ->> PG: 记录发送审计日志 audit_log (G6 闸门释放)
+    API -->> Owner: 返回 202 (发送中)
+    Worker ->> Worker: 校验 Token 签名与时间窗
+    Worker ->> PG: 写入 communication_event (append-only)
+    Worker ->> PG: 写入 event_content (不可修改触发器拦截)
+    Worker ->> Helper: 根据偏好路由发送 (WhatsApp/SSE/Push)
+    Helper ->> Web: 接收消息并触发已读回执
+```
+
+---
+
+## 📁 项目结构
 
 ```text
-apps/api        # FastAPI：WhatsApp 网关 + Console API + 发送闸门
-apps/worker     # arq：ASR/TTS/生成/翻译/总结/导入/导出任务
-apps/console    # Next.js + Refine 管理面（占位，E4-T06 建立）
-packages/schemas   # 跨进程共享的枚举、Pydantic 模型、token 契约
-packages/prompts   # 版本化 prompt 装配与各语言评测集
-infra/          # docker-compose、Alembic 迁移、CI、模板注册
+/Users/tyrone/Desktop/code/helper/
+├── Makefile                          # 一键环境集成与本地验证命令
+├── README.md                         # 本文件
+├── YUANYU_DEPLOYMENT.md              # 远娱部署规范
+├── DEVELOPMENT_PLAN.md               # 任务执行历史计划表
+├── apps/
+│   ├── api/                          # FastAPI API 服务层
+│   │   ├── api/
+│   │   │   ├── app.py                # 路由注册、Lifespan 基础设施链接初始化
+│   │   │   ├── settings.py           # Pydantic 环境变量别名及强制校验
+│   │   │   ├── auth/                 # 统一会话、CSRF 防护、OTP 及魔法链接校验
+│   │   │   ├── channel/              # Webhook 校验、去重、死信控制与回调闸门
+│   │   │   ├── repositories/         # 注入 space_id 租户和可见性谓词的仓储层
+│   │   │   └── routers/              # FKB, Onboarding, Summaries, Comm-Web 路由
+│   │   └── tests/                    # 单元/集成测试
+│   ├── worker/                       # arq 异步任务 Worker 进程
+│   │   ├── worker/
+│   │   │   ├── main.py               # Worker 入口，声明任务列表、Cron 注册及连接设置
+│   │   │   ├── tables.py             # 核心数据库表的 SQLAlchemy Core 投影
+│   │   │   ├── channel/              # 出站适配（ChannelPort）与偏好分发路由
+│   │   │   ├── conversation_jobs.py  # 转写确认、草稿重生成、交付投递
+│   │   │   ├── orchestrator/         # U1-U7 AI 编排流（意图归一、检索检索、草稿生成）
+│   │   │   └── tasks/                # 任务：延迟升级、FKB钩子、入职计划、周期总结
+│   │   └── tests/                    # Worker 测试集
+│   └── console/                      # Next.js 14 + Refine + CSS 控制台应用
+│       ├── app/                      # 页面路由（(admin)管理 / (work)雇主工作台 / (helper)雇员PWA）
+│       ├── lib/                      # SSE 客户端组件、API 发包工具
+│       ├── messages/                 # 国际化四语（zh/en/tl/id）字典
+│       └── package.json              # 前端 npm 配置
+├── packages/
+│   ├── schemas/                      # 跨进程共享模型契约
+│   │   └── schemas/
+│   │       ├── comm.py               # API payload 校验
+│   │       ├── drafts.py             # 草稿状态与数据结构
+│   │       ├── enums.py              # 全量闭合枚举
+│   │       └── tokens.py             # ConfirmationToken HMAC 签发工具
+│   └── prompts/                      # Prompt 仓库
+│       └── prompts/
+│           ├── loader.py             # 动态 SemVer Prompt 拼装加载器
+│           └── templates/            # 系统及任务 Prompt 模板
+├── infra/                            # 基础设施与配置
+│   ├── alembic/                      # Alembic 数据库迁移文件与测试
+│   ├── compose/                      # 本地 compose 环境与 env 模板
+│   ├── docker/                       # Dockerfile 集合（API, Worker, litellm, redis-draft）
+│   ├── llm/                          # LiteLLM 路由与网关设置 (router.yaml)
+│   ├── nginx/                        # Nginx 代理配置（关闭 SSE 缓冲）
+│   └── railway/                      # Railway 部署配置
+└── tests/                            # 集成测试与治理校验
+    ├── e2e/                          # Playwright 双通道端到端流程验证
+    └── governance/                   # G1-G6 治理红线自动化测试用例
 ```
 
-## 前置依赖
+---
 
-- [uv](https://docs.astral.sh/uv/)（Python 3.12 工具链与工作区管理）
-- Docker Desktop / Docker Engine（含 Compose v2，`docker compose version` 可用）
+## 💻 技术栈
 
-## 本地一键环境
+- **后端**：Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, Alembic, arq
+- **前端**：Next.js 14 (App Router), Refine (CRUD), TypeScript, next-intl
+- **数据库/缓存**：PostgreSQL 16 + pgvector (HNSW 索引), Redis 7 (主库 + 草稿库)
+- **AI 编排**：LiteLLM Proxy (模型网关路由), OpenAI SDK, Whisper ASR, Azure Speech TTS
+- **构建部署**：Docker Engine, Compose v2, Nginx, Railway CLI
+- **代码质量**：ruff, mypy, pytest, Playwright (E2E), testcontainers
+
+---
+
+## 🚀 快速开始
+
+### 前置要求
+1. 本地安装 [uv](https://docs.astral.sh/uv/)（Python 工作区及工具链管理）
+2. 安装 Docker Desktop 并确保 `docker compose` 可用
+
+### 本地一键环境启动
 
 ```bash
-cp .env.example .env      # 按需修改端口与凭据
-make up                   # 启动 Postgres(pgvector) + Redis 主库 + Redis 草稿库，等待全部健康
-make check                # 同步 uv workspace，校验脚手架
-make down                 # 停止全部容器
+# 1. 复制配置文件并修改端口与凭据（按需配置）
+cp .env.example .env
+
+# 2. 启动基础服务（Postgres pgvector、Redis main/draft、LiteLLM）
+# 此命令内置 --wait 参数，返回即代表所有容器已健康启动
+make up
+
+# 3. 校验脚手架：同步 uv 工作区，执行 ruff/mypy/pytest
+make check
 ```
 
-`make up` 使用 `docker compose up -d --wait`，命令返回即代表全部容器已通过健康检查。
+---
 
-## 代码质量基线
+## 📦 部署指南
+
+### 1. Railway 一键部署
+项目已适配 Railway 多容器编排：
+1. 点击顶部的 **Deploy on Railway**。
+2. 配置 Railway 变量：`DATABASE_URL`、`REDIS_MAIN_URL`、`REDIS_DRAFT_URL`、`META_ACCESS_TOKEN` 等。
+3. 部署后，将根据 `railway.json` 和 `infra/railway/` 下的配置拉起以下服务：
+   - `api`：FastAPI Web 网关
+   - `worker`：arq Worker
+   - `console`：Next.js 网页工作台
+   - `litellm`：模型网关代理
+
+### 2. Nginx SSE 实时流配置
+SSE (Server-Sent Events) 需要在边缘代理关闭缓冲，否则前端无法收到实时通知。请确保 Nginx 包含以下配置：
+```nginx
+location = /comm/stream {
+    proxy_pass http://api_server;
+    proxy_buffering off;             # 必须关闭缓冲
+    proxy_cache off;
+    proxy_set_header Connection '';
+    proxy_http_version 1.1;
+    chunked_transfer_encoding on;
+    proxy_read_timeout 3600s;        # 长连接超时
+}
+```
+
+### 3. Redis 草稿库免持久化配置 (G4)
+为保证“取消无痕”隐私要求，Redis Draft 实例在启动时**必须关闭持久化**。在 compose 或 Docker 启动命令中附加：
+```bash
+redis-server --appendonly no --save ""
+```
+
+---
+
+## 🗄️ 数据库与初始化
+
+### Alembic 迁移操作
 
 ```bash
-uv run ruff check .          # lint
-uv run ruff format --check . # 格式检查
-uv run mypy apps/api/api apps/worker/worker packages/schemas/schemas packages/prompts/prompts infra/alembic infra/scripts
-uv run pytest                # 单元测试
-uv run pre-commit install    # 安装 git hook（首次）
-uv run pre-commit run -a     # 手动跑全部 pre-commit 检查
+# 应用所有迁移升级到最新版本
+uv run alembic -c infra/alembic/alembic.ini upgrade head
+
+# 回滚到初始空数据库
+uv run alembic -c infra/alembic/alembic.ini downgrade base
+
+# 新建数据库迁移记录
+uv run alembic -c infra/alembic/alembic.ini revision -m "描述说明"
 ```
 
-`make check` 等价于依次执行以上 ruff/mypy/pytest 步骤；GitHub Actions（`.github/workflows/ci.yml`）在 Postgres + Redis service 容器下跑同一套检查，PR 必须全绿。
-
-## 数据库迁移
-
-```bash
-uv run alembic -c infra/alembic/alembic.ini upgrade head    # 应用全部迁移
-uv run alembic -c infra/alembic/alembic.ini downgrade base  # 回滚到空库
-uv run alembic -c infra/alembic/alembic.ini revision -m "..."  # 新增迁移
-```
-
-连接串取自 `DATABASE_URL` 环境变量（`.env`/CI 均已配置）。`infra/alembic/tests/` 下的迁移与治理触发器测试需要连接真实 Postgres（含 pgvector）；连不上时会自动跳过而非失败，`make up` 或 CI 的 Postgres service 容器就绪后即可跑全。
-
-`apps/api/tests/repositories/` 下的仓储层可见性测试改用 [testcontainers](https://testcontainers-python.readthedocs.io/) 自动拉起一个临时 Postgres（含 pgvector），无需先 `make up`；同样需要本机能访问 Docker daemon，拿不到时整批跳过而非失败。
-
-## 运行 apps/api
-
-```bash
-uv run uvicorn api.main:app --reload   # 需要 .env 中全部必填变量（见 .env.example）
-curl http://127.0.0.1:8000/health      # {"status": "ok"}
-```
-
-启动即构造 `Settings`：任一必填环境变量缺失都会在导入期抛出明确的 pydantic 校验错误并终止进程，而不是等到首个请求才失败。每个请求的结构化 JSON 日志（`api.request` logger）都带 `trace_id`，并通过 `x-trace-id` 响应头回传；调用方也可传入该请求头以延续上游 trace_id。
-
-## WhatsApp Webhook（`apps/api/api/channel/`）
-
-`GET /webhook/whatsapp` 承载 Meta 的 verify token 握手；`POST /webhook/whatsapp` 校验 `X-Hub-Signature-256` → `message.id` 幂等（Redis SETNX，24h）→ 未注册号码丢弃并异步回引导语 → 已注册号码写入 `inbox:{wa_id}` Stream → 200。签名校验失败返回 403；其余任何处理失败都会记录到 `webhook:deadletter` 列表并仍返回 200，避免 Meta 触发重试风暴。引导语回复通过 `BackgroundTasks` 调度，不阻塞 ACK。`apps/api/tests/channel/` 用录制的 webhook fixtures 回放测试签名、幂等、未知号码与失败隔离路径。
-
-**当前无法验证的部分**：本仓库没有真实 Meta WhatsApp Business 账号/Access Token，因此无法对 Meta 测试号做真实收发验证（技术方案 M0 验收项"测试号收发文本"）；等 QT3（WhatsApp 接入主体）落定并拿到测试号 + token 后再补验证。
-
-## 运行 apps/worker
-
-```bash
-uv run arq worker.main.WorkerSettings   # 需要 .env 中全部必填变量（见 .env.example）
-```
-
-启动时并行跑两套机制（§2.1/§2.3）：arq 自身的任务队列（本 Task 尚无业务任务，函数列表为空，占位供后续 U1–U7/ASR/TTS 等任务挂载）；以及一个常驻的 `inbox:{wa_id}` Stream 分发器——按 `inbox:*` 发现活跃成员，每个成员各起一个消费任务，同一成员内严格 FIFO（用 Redis consumer group 顺序 XREADGROUP + 处理完再 XACK 保证），不同成员之间并行；每次消费都会刷新 `member:last_inbound:{wa_id}`。
-
-`worker.outbound.OutboundClient` 封装 `pywa_async.WhatsApp`，把发送结果分类为 sent/failed_transient/failed_permanent/failed_unknown（依据 pywa 异常的 `is_transient`），映射到 `message_delivery.status`（仅 sent/failed，粒度按 §3.3）后由 `worker.delivery.record_delivery()` 写库。`worker.handlers.dispatch` 是分发器实际调用的 handler：每条出队消息先查 `member.status`——`invited`（种子脚本/控制台预先建号但还未联系过）触发 `worker.handlers.binding.bind_member_and_record_consent()`（status→active + audit_log 同意留痕，事务内完成，之后才发送同意确认文案）；`active` 走 `worker.handlers.echo.echo_handler`（M0 冒烟专用，收文本回文本，不产生 communication_event/message_delivery——真实业务流水线从 E2 起才落表）。二者同样受限于没有真实 Meta 账号，只能用 mock 客户端验证逻辑，无法验证与 Meta 测试号的真实收发。
-
-## 种子脚本（`infra/scripts/seed.py`）
-
+### 种子数据生成 (Seeding)
+本地启动服务并完成迁移后，可以使用种子脚本注入一个 household_space、雇员/雇主 member 账户及活跃周期：
 ```bash
 uv run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id 6598765432
 ```
+两个 wa_id 中任一方发出的第一条消息会自动触发同意留痕与状态激活（`invited` -> `active`）。
 
-创建一个 household_space + 雇主/雇员两个 member（`status=invited`）+ 一个 active 的 employment_episode。两个 wa_id 中任一方发出的第一条消息都会触发上面的绑定流程。
+---
 
-## LLM 网关（`infra/llm/router.yaml`, `apps/worker/worker/llm/`）
+## 📡 API 文档概览
 
-`make up` 额外拉起 `litellm` 服务（LiteLLM Proxy），配置见 `infra/llm/router.yaml`：业务代码只认三个逻辑模型名——`gen-main`（U2/U3/U6）、`gen-light`（意图归一/U5/U7）、`embed`（FKB 检索用 bge-m3）——真实供应商/模型只在该文件里出现；要切到 RHCloud MaaS 网关（QT2）只需改 `LITELLM_API_BASE`，业务代码零改动。
+核心接口路径与协议详见下表：
 
-`worker.llm.client.LLMClient` 用 `openai` SDK 指向网关（OpenAI 兼容协议），超时/重试直接复用 SDK 内建机制；每次调用都在日志中带 `space_id`（同时作为 OpenAI `user` 字段透传给 LiteLLM 用于按空间计费）。真实调用需要 `ANTHROPIC_API_KEY`/`EMBED_BASE`/`EMBED_API_KEY`（本仓库没有真实凭据，无法验证真实供应商调用；`apps/worker/tests/llm/` 用 stub 响应验证三个逻辑模型的调用契约与日志标注，符合验收标准"测试可打桩"）。
+| 方法 | 路径 | 权限主体 | 作用/描述 |
+| :--- | :--- | :--- | :--- |
+| **POST** | `/webhook/whatsapp` | 外部 (Meta) | WhatsApp 消息接收网关（排队去重、未知过滤） |
+| **POST** | `/auth/otp` | 雇主 Owner | 发送登录验证码 (对无效号码静默不确认) |
+| **POST** | `/auth/verify` | 雇主 Owner | 验证码校验，成功后双写 httpOnly 会话 Cookie |
+| **POST** | `/auth/magic-link`| 雇员 Helper | 移动端魔法登录链接申请 |
+| **POST** | `/comm/drafts` | 已登录成员 | 网页端创建沟通草稿（已存在草稿返回 409 冲突） |
+| **GET** | `/comm/drafts/current` | 已登录成员 | 获取当前成员的待确认草稿 |
+| **PATCH** | `/comm/drafts/{id}` | 已登录成员 | 网页端修改草稿内容，触发 AI 重新生成 |
+| **POST** | `/comm/drafts/{id}/confirm` | 已登录成员 | **出站唯一闸门**：签发 ConfirmationToken 并推入 deliver |
+| **DELETE**| `/comm/drafts/{id}` | 已登录成员 | 网页端彻底删除草稿 (G4 规则硬删) |
+| **GET** | `/comm/threads` | 已登录成员 | 列出当前成员可见域内的沟通历史时间线 |
+| **POST** | `/comm/events/{id}/read`| 已登录成员 | 网页已读回执 (用于取消延迟未读升级任务) |
+| **POST** | `/fkb/entries` | 雇主 Owner | 提交 proposed 条目 |
+| **POST** | `/fkb/entries/{id}/publish` | 雇主 Owner | 正式发布条目，初始化 consensus 状态 |
+| **POST** | `/fkb/entries/{id}/revise` | 雇主 Owner | 修订生效条目，版本号 +1 并重置 consensus 状态 |
+| **GET** | `/consensus` | 雇主 Owner | 调取成员共识状态矩阵图 |
 
-## Prompt 体系（`packages/prompts/`）
+---
 
-版本化四层装配（技术方案 §5.4），目录与命名规范见 [packages/prompts/NAMING.md](packages/prompts/NAMING.md)：
+## ⏰ 定时任务
 
-```python
-from prompts import PromptLoader
+Arq Worker 注册并运行两项全局 Cron 任务（配置见 `apps/worker/worker/main.py`）：
 
-loader = PromptLoader()
-assembled = loader.assemble(task_name="u2_issue_request", lang="zh", space_context="...")
-# assembled.full_text = 系统层 + 空间上下文层（调用方传入，非静态文件）+ 任务模板层 + few-shot 层
-```
+1. **`run_cycle_summaries`**
+   - **时间**：每日 01:00 (`cron(run_cycle_summaries, hour=1, minute=0)`)
+   - **逻辑**：根据时间轴在每周日自动归纳 Weekly 总结，在月末自动归纳 Monthly 总结。起草 sections 包括 `improved`, `recognition`, `in_progress`, `attention`。
+2. **`run_monthly_cost_report`**
+   - **时间**：每月 1 日 02:00 (`cron(run_monthly_cost_report, day=1, hour=2, minute=0)`)
+   - **逻辑**：分析各空间本月 AI Token 使用开销并转换为美元报告，用于成本控制与超额预警。
 
-已有模板：静态系统层（内嵌 G6 负面清单五条 + G3 语言卫生，`test_rendered_system_layer_contains_all_five_g6_negative_list_items` 断言渲染后仍完整存在）；U1 意图归一任务模板（语言无关，无 few-shot 层）；U2 三类事件（issue_request/recognition/clarification）任务模板 + zh/en 各 3 例 few-shot。版本号一律三段式 semver；请求不存在的版本/语言/任务名一律抛 `PromptNotFoundError`，不做静默降级。
+---
 
-## 草稿域与会话状态机（`apps/worker/worker/state/`）
+## 🛠️ 开发指南
 
-- `DraftStore`（`state/drafts.py`）：草稿只存 Redis 草稿库（`draft:{owner_member_id}:{draft_id}`），TTL 72h；取消 = `DEL`，key 彻底消失，不留软删除标记（G4）。U1 上下文组装只读已送达事件表，不会碰这个 key 空间，因此一方的草稿在物理上就对另一方不可达（§5.5 条目 4）。
-- `SessionStateMachine`（`state/session.py`）：每成员一个状态机，落在 Redis 主库 `state:{member_id}`，TTL 72h。`IDLE → DRAFT_PENDING(draft_id)`（`begin_draft`）、`IDLE → CONFIRM_PENDING(task_id)`（`begin_confirm`）、`→ IDLE`（`resolve_to_idle`，直接删 key）。同一成员在 DRAFT_PENDING/CONFIRM_PENDING 期间再次 `begin_draft` 会抛 `DraftConflict`（状态不变），调用方据此下发 `build_draft_conflict_prompt()` 生成的「补充到当前草稿 / 另起新事项」按钮。
-- `cancel_draft()` 把「删草稿」与「状态复位」合成一个原子调用，是 G4「取消无痕」用例的前置能力。
+### 1. 新增数据库表
+1. 在 `apps/worker/worker/tables.py` 中增加相应的 SQLAlchemy Table 投影（如果 Worker 涉及访问）。
+2. 在根目录创建迁移：
+   ```bash
+   uv run alembic -c infra/alembic/alembic.ini revision -m "add_my_table"
+   ```
+3. 在 `infra/alembic/versions/` 编写生成的版本迁移脚本。
+4. 运行 `upgrade head` 应用迁移。
+5. **注意**：新增的业务表**必须**包含 `space_id` 列，并且需要在 `tests/governance/test_g1_migration_guard.py` 覆盖的静态检查中通过 G1 原则校验（禁止包含打卡、考勤、评分、GPS 等词缀字段）。
 
-## U1 语境组装与检索（`apps/worker/worker/orchestrator/`）
+### 2. 新增 API 路由
+1. 在 `apps/api/api/routers/` 编写新的 API router 文件。
+2. 在 `apps/api/api/app.py` 中引入并使用 `app.include_router(your_router)` 注册。
+3. 如果数据需要隔离，必须通过仓储层（`apps/api/repositories/`）强制注入 `space_id` 过滤条件，严禁直接手写无隔离条件 SQL。
 
-- `orchestrator/intent.py`：意图归一（gen-light + `packages/prompts` 的 `u1_intent_normalization` 模板），非规范语言/速记 → 规范语言检索句；真正歧义时返回 `AMBIGUOUS:` 标记 + 追问文本，不猜（产品规则）。
-- `orchestrator/retrieval.py`：`retrieve_entries()` 先走 pgvector top-8（`retrieve_by_vector`，恒带 `space_id` 过滤），拿不到结果再走 pg_trgm 兜底（`retrieve_by_trigram`）。**重要限制**：pg_trgm 的分词依赖 libc ctype，在 `C`/`POSIX` locale 下会把中文整句判定为"无单词字符"，直接导致中文 trigram 抽取结果为空——`docker-compose.yml` 的 postgres 服务已显式设置 `POSTGRES_INITDB_ARGS: "--locale=en_US.UTF-8"` 修正此问题（本任务开发过程中在本机 scratch 库上真实复现过这个 bug）。中文短查询（如"厨房"）与长文本的 trigram 相似度天然偏低（无分词边界），因此兜底路径用显式低阈值排序而非 `%` 运算符的默认 0.3 阈值。
-- `orchestrator/context.py`：`assemble_context()` 把意图归一 + 检索结果 + 同线程历史事件 + 语言配置合成一个上下文对象；`render_space_context()` 渲染为 `packages/prompts` 装配层②所需的文本。
-- `infra/scripts/seed.py` 现在额外写入一条示例 FKB 条目（厨房台面标准）+ 占位 embedding（`_placeholder_embedding()`，确定性哈希生成，没有真实 embedding 供应商前的替身，标注了不能带真实语义）+ machine_draft 译文 + 在职雇员的 `consensus_state=informed` 行。
-- **已知限制**：没有真实 embedding 供应商（同 E2-T01），向量检索测试用种子脚本自己生成的占位 embedding 验证 SQL 机制本身（排序、space_id 过滤），不代表真实语义质量；`厨房` 检索命中种子条目的验收标准是通过 pg_trgm 路径用真实中文文本相似度验证的，未使用任何 mock。
+### 3. 新增异步任务 (Job)
+1. 在 `apps/worker/worker/tasks/` 或其他对应模块中声明 async 执行函数。
+2. 在 `apps/worker/worker/main.py` 的 `WorkerSettings.functions` 列表中添加你的函数对象进行注册。
+3. 在 API 端通过 `app.state.arq_pool.enqueue_job("job_name", ...)` 异步入队。
 
-## U2 草稿生成与 Guard（`apps/worker/worker/orchestrator/draft.py`）
+---
 
-`generate_draft()`：gen-main 按事件类型选对应 U2 任务模板生成 JSON → `DraftOutput.model_validate_json()` 强校验（未知字段被 `extra="forbid"` 拒绝、正文超 800 字被 `max_length` 拒绝、非法 `event_type`/`confirm_strength` 值被枚举拒绝）→ 额外过 G3 Guard（`check_g3_compliance()`：扫描 `tone_flags` 是否含人格评价词，例如"懒""态度差""careless"——`tone_flags` 本意是描述"这句话的语气风险"给发送者本人看，不能变成对人的评价标签）。任一校验失败都重试一次，两次都失败则降级为 `MANUAL_PROMPT_FALLBACK_TEXT`（提示发送者手动输入）。`tone_flags` 全程只在返回给调用方的 `DraftOutput` 对象里，本任务不写任何库——真正的"不落库"保证在 E2-T08 的 deliver() 落表时才需要显式剥离。
+## ❓ 常见问题 (FAQ)
 
-**开发过程中修的一个真实 bug**：`packages/prompts` 的 U1/U2 模板里嵌入了 JSON Schema 示例（含字面 `{` `}`），而代码原先用 `str.format()` 填充 `{speaker_role}` 等占位符——两者冲突导致 `KeyError`；改用 `string.Template`（`${speaker_role}` 语法，`$` 不与 JSON 花括号冲突）修复，四个模板文件与两处调用代码（`intent.py`/`draft.py`）同步更新。
+#### Q: Nginx 反向代理后，Web 端的 SSE 消息流延迟极大或无法接收？
+**A**: 这是 Nginx 默认缓冲了 response 导致的。请确保反代配置中显式包含了 `proxy_buffering off` 且 `proxy_read_timeout 3600s`，以防止长连接被超时掐断。
 
-## 草稿下发与修改循环（`apps/worker/worker/orchestrator/delivery.py`）
+#### Q: Redis Draft（草稿库）如果不持久化，发生故障宕机草稿丢失了怎么办？
+**A**: 架构设计原则 P5/G4 明确“草稿只存 Redis 且关持久化”。因为草稿处于对称审核前阶段，尚未送达双方域。草稿丢失的代价仅仅是重新录入一段小于 10 秒的速记文本，这在用户体验和系统极简性上是可接受的安全边界。
 
-- `send_draft_for_confirmation()`：把草稿（或降级提示文案）以会话窗内 free-form 全文 + `发送/修改/取消` 三个 reply buttons 回发起人（`worker.outbound.OutboundClient.send_buttons()`，新增于本任务，`§4.3`「上限 3 个，恰好占满」）。
-- `modify_draft()`：「修改」分支——把新输入追加到 `DraftStore` 里已有的 `raw_inputs` 列表，合并文本重新走 `assemble_context()` + `generate_draft()`（E2-T04/T05），结果连同更新后的 `raw_inputs` 一并存回草稿域。
-- `send_draft_conflict_prompt()`：真正下发 E2-T03 的 `build_draft_conflict_prompt()` 载荷（补充到当前草稿 / 另起新事项两个按钮）。
-- `apps/worker/tests/orchestrator/test_delivery.py::test_generate_modify_redeliver_flow` 是本任务验收标准本身：桩环境（mock pywa 客户端 + mock LLM 客户端 + fakeredis 草稿域）走通 生成 → 下发 → 修改 → 二次下发 全流程。
+#### Q: 我们如何进行多语种的单元测试？
+**A**: `packages/prompts` 下有针对 `loader.py` 的多语言装配测试；此外 `tests/e2e` 套件涵盖了模拟 WhatsApp 触发 tl / id / zh / en 消息，检验出站一致性。
 
-## 回调快路径与发送闸门（`apps/api/api/channel/callback.py`）
+---
 
-- 草稿确认三按钮（`draft_send`/`draft_modify`/`draft_cancel`）在 webhook 请求内直接处理，**不**进 `inbox:{wa_id}` Stream——按钮回复是对已生成草稿的控制流操作，不是需要走 U1-U7 全流程的会话内容（`api/channel/router.py::_process_payload` 在入队前拦截）。
-- 三分支：`取消` = `cancel_draft()`（草稿域 `DEL` + 状态机复位到 IDLE，G4 无痕语义）；`修改` = 入队 `regenerate_draft` arq 任务，会话状态保持 DRAFT_PENDING 不变；`发送` = 签发 `ConfirmationToken`（`packages/schemas/schemas/tokens.py`，绑定 draft_id+member_id，5 分钟窗口）+ 入队 `deliver` 任务 + 写一行 `audit_log`（`confirmation_token_issued`）。
-- **本模块是全代码库唯一允许调用 `ConfirmationToken.issue()` 的地方**（G6 条目 1 送达闸门的签发端）；`deliver()`（E2-T08）只负责校验，不签发。
-- `apps/api/api/state/{drafts,session}.py` 是 `apps/worker/worker/state/{drafts,session}.py` 的逐字镜像——api 与 worker 是两个独立部署进程，都需要读写同一个 Redis key 空间（`draft:*`、`state:*`），但彼此不能 import 对方的内部模块，因此保留两份，靠人工比对保持一致（无第三方共享位置）。
-- **已知限制/后续任务**：按钮回复本身不带自由文本（WhatsApp 的 button_reply 只有 id，没有正文），所以「修改」分支目前只入队 `regenerate_draft`；真正"收集补充输入 → 合并 → 重新生成"的完整闭环，需要 worker 侧 `handlers/dispatch.py` 在成员处于 DRAFT_PENDING 时把下一条文本消息当作补充输入处理（尚未实现，留给后续任务，`worker/main.py` 的 `WorkerSettings.functions` 目前也还是空列表——`regenerate_draft`/`deliver` 的任务函数体本身是 E2-T08 及后续任务的范围）。
-- `apps/api/tests/channel/test_callback.py`：三分支单元测试（fakeredis + `AsyncMock` arq 池）+ 篡改/过期 token 校验失败两个用例；`send` 分支的 `audit_log` 落库验证需要真实迁移过的 Postgres（FK 约束到 `household_space`），本机不可达时自动跳过（与 `apps/worker/tests/handlers/test_binding.py` 同一模式）。`apps/api/tests/channel/test_router.py` 新增一个用例验证按钮回复确实不进 inbox Stream。
+## 📝 待改进建议
 
-## Railway 一键部署
+- **KMS 密钥真实绑定**：目前 `phone_encryption_key_id` 仅做别名透传，真实生产环境在 KMS 上线后，需要利用真实的 SDK 完成电话字段的物理加解密。
+- **LiteLLM 备用路由**：LiteLLM MaaS 暂只接入主要模型，后期可在 `infra/llm/router.yaml` 增加冗余备用渠道，防止模型服务商临时宕机。
 
-点击仓库顶部的 **Deploy on Railway** 按钮即可将 API 服务部署到 Railway。完整的多服务部署（API + Worker + Console + LiteLLM + Postgres + Redis ×2）请参阅 [Railway 部署指南](infra/railway/deploy-guide.md)。
+---
 
-Railway 配置文件位于 `infra/railway/`：
+## 📄 License
 
-```text
-railway.json                          # 根配置（一键部署入口 → API 服务）
-infra/railway/
-├── api.railway.json                  # API 服务
-├── worker.railway.json               # Worker 服务
-├── console.railway.json              # Console 服务
-├── litellm.railway.json              # LiteLLM 代理
-├── redis-draft.railway.json          # 草稿 Redis（无持久化）
-├── Dockerfile.litellm                # LiteLLM 镜像
-└── Dockerfile.redis-draft            # 无持久化 Redis 镜像
-```
+本项目采用 [MIT License](LICENSE) 授权发布。
 
-## 关键约定
-
-- Redis 草稿库（`redis-draft`）关闭 AOF/RDB 持久化（`--appendonly no --save ""`），实现 G4「取消即销毁、不留痕」；不要为它挂载数据卷。
-- Redis 主库（`redis-main`）承载队列、会话状态机、幂等去重，开启 AOF 持久化。
-- 业务表与库层约束见技术方案 3.2/3.3；治理规则 G1–G6 的工程化落点见技术方案 3.4，任何改动前必读。
+---
+*家庭服务协作的新篇章从共识开始。如有任何疑问，请查阅 `docs/RUNBOOK.md` 或在 GitHub 上提交 Issue。*
