@@ -1115,7 +1115,7 @@
 - **涉及目录**：`apps/console/app/(admin)/summaries/export/`、`apps/console/app/(admin)/settings/wa-binding/`
 - **验收标准**：未登录访问 wa-binding 被重定向到登录（当前缺失）；绑定状态与 `GET /me` 一致；导出页无「触发后静默」路径。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (672daf8)
 
 ---
 
