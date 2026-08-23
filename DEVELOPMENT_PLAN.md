@@ -1025,7 +1025,7 @@
 - **涉及目录**：`apps/console/app/(helper)/record/`
 - **验收标准**：雇员端「录音 → 转写确认 → 草稿确认 → 送达雇主」Web 全程集成用例通过（V1.1 验收原文口径）；取消后 Redis 无 key（G4 Web 变体）；发送仍唯一经 `POST /comm/drafts/{id}/confirm`（G6 断言）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (04b5783)
 
 ---
 
