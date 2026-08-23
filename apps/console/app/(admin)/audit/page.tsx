@@ -1,7 +1,10 @@
 "use client";
 
 import { useList } from "@refinedev/core";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { useTranslations } from "next-intl";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { ErrorState, EmptyState, LoadingState } from "@/app/components/ui/state-view";
 
 interface AuditLogRow {
   id: string;
@@ -12,53 +15,43 @@ interface AuditLogRow {
 }
 
 /**
- * Audit log (§7.2 GET /audit, E4-T01/E4-T06): read-only by construction
- * — the Console API only registers a GET handler at this path, so
- * there is no write action here to wire up even if one were tempting.
+ * Audit log (§7.2 GET /audit, E4-T01/E4-T06): read-only by construction.
+ * 代表页 —— 全站风格基准：token + DataTable + StateView + i18n。
  */
 export default function AuditPage() {
-  const { data, isLoading, isError } = useList<AuditLogRow>({ resource: "audit" });
+  const t = useTranslations("admin.audit");
+  const tc = useTranslations("admin.common");
+  const { data, isLoading, isError, refetch } = useList<AuditLogRow>({ resource: "audit" });
 
   return (
     <ConsoleShell>
-      <h1>审计日志</h1>
-      {isLoading && <p>加载中…</p>}
-      {isError && <p>加载失败，请重试。</p>}
-      {!isLoading && !isError && (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
+
+      {isLoading && <LoadingState label={tc("loading")} />}
+      {isError && <ErrorState label={tc("error")} onRetry={() => refetch()} />}
+      {!isLoading && !isError && data?.data.length === 0 && <EmptyState label={t("empty")} />}
+      {!isLoading && !isError && data && data.data.length > 0 && (
+        <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th style={cellStyle}>时间</th>
-              <th style={cellStyle}>操作者</th>
-              <th style={cellStyle}>动作</th>
-              <th style={cellStyle}>对象</th>
+              <th>{t("time")}</th>
+              <th>{t("actor")}</th>
+              <th>{t("action")}</th>
+              <th>{t("object")}</th>
             </tr>
           </thead>
           <tbody>
-            {data?.data.map((row) => (
+            {data.data.map((row) => (
               <tr key={row.id}>
-                <td style={cellStyle}>{new Date(row.ts).toLocaleString()}</td>
-                <td style={cellStyle}>{row.actor}</td>
-                <td style={cellStyle}>{row.action}</td>
-                <td style={cellStyle}>{row.object_ref}</td>
+                <td className={tableStyles.mono}>{new Date(row.ts).toLocaleString()}</td>
+                <td>{row.actor}</td>
+                <td>{row.action}</td>
+                <td className={tableStyles.mono}>{row.object_ref}</td>
               </tr>
             ))}
-            {data?.data.length === 0 && (
-              <tr>
-                <td style={cellStyle} colSpan={4}>
-                  暂无审计记录。
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       )}
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-};

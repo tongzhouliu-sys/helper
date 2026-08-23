@@ -1,7 +1,12 @@
 "use client";
 
 import { useList } from "@refinedev/core";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { useTranslations } from "next-intl";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { StatusPill } from "@/app/components/ui/status-pill";
+import { statusTone } from "@/app/components/ui/status-map";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { LoadingState, ErrorState, EmptyState } from "@/app/components/ui/state-view";
 
 interface ConsensusRow {
   entry_id: string;
@@ -23,13 +28,10 @@ interface MemberRow {
   wa_id: string;
 }
 
-/**
- * Consensus state matrix (§7.2 GET /consensus, §7.3, E4-T08): entry ×
- * helper, each cell rendering the raw state enum. Deliberately NO chart
- * or aggregated/numeric element (§7.3 boundary, G1/G3) — the API has no
- * numeric field to render even if one were tempting.
- */
 export default function ConsensusPage() {
+  const t = useTranslations("admin.consensus");
+  const ts = useTranslations("admin.status");
+  const tc = useTranslations("admin.common");
   const { data, isLoading, isError } = useList<ConsensusRow>({ resource: "consensus" });
   const { data: entriesData } = useList<EntryRow>({ resource: "fkb-entries" });
   const { data: membersData } = useList<MemberRow>({ resource: "members" });
@@ -56,29 +58,36 @@ export default function ConsensusPage() {
 
   return (
     <ConsoleShell>
-      <h1>共识状态矩阵</h1>
-      {isLoading && <p>加载中…</p>}
-      {isError && <p>加载失败，请重试。</p>}
-      {!isLoading && !isError && rows.length === 0 && <p>暂无共识状态记录。</p>}
+      <h1 className={shellStyles.title}>{t("title")}</h1>
+
+      {isLoading && <LoadingState label={tc("loading")} />}
+      {isError && <ErrorState label={tc("error")} />}
+      {!isLoading && !isError && rows.length === 0 && <EmptyState label={t("empty")} />}
       {!isLoading && !isError && rows.length > 0 && (
-        <table style={{ borderCollapse: "collapse" }}>
+        <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th style={cellStyle}>条目 \ 雇员</th>
+              <th>{t("corner")}</th>
               {helperIds.map((helperId) => (
-                <th key={helperId} style={cellStyle}>{helperLabel(helperId)}</th>
+                <th key={helperId} className={tableStyles.mono}>{helperLabel(helperId)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {entryIds.map((entryId) => (
               <tr key={entryId}>
-                <th style={cellStyle}>{entryLabel(entryId)}</th>
+                <th className={tableStyles.text}>{entryLabel(entryId)}</th>
                 {helperIds.map((helperId) => {
                   const c = cell(entryId, helperId);
                   return (
-                    <td key={helperId} style={cellStyle}>
-                      {c ? c.state : "—"}
+                    <td key={helperId} className={tableStyles.center}>
+                      {c ? (
+                        <StatusPill tone={statusTone(c.state)}>
+                          {ts(c.state as "informed")}
+                        </StatusPill>
+                      ) : (
+                        <span className={tableStyles.emptyCell}>—</span>
+                      )}
                     </td>
                   );
                 })}
@@ -90,9 +99,3 @@ export default function ConsensusPage() {
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-};

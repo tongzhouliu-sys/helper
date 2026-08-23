@@ -21,5 +21,159 @@
   },
   "access": {
     "denied": "This account has no Web access"
+  },
+  "admin": {
+    "shell": {
+      "title": "Console",
+      "logout": "Sign out"
+    },
+    "nav": {
+      "space": "Space config",
+      "members": "Member binding",
+      "fkbEntries": "FKB entries",
+      "fkbTranslations": "Translations",
+      "consensus": "Consensus matrix",
+      "summaries": "Summaries & export",
+      "audit": "Audit log"
+    },
+    "common": {
+      "loading": "Loading…",
+      "error": "Failed to load. Please retry.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "publish": "Publish",
+      "revise": "Revise",
+      "retire": "Retire",
+      "back": "← Back",
+      "empty": "No records."
+    },
+    "status": {
+      "proposed": "Proposed",
+      "published": "Published",
+      "retired": "Retired",
+      "draft": "Draft",
+      "confirmed": "Confirmed",
+      "frozen": "Frozen",
+      "machine_draft": "Machine draft",
+      "informed": "Informed",
+      "understood": "Understood"
+    },
+    "level": {
+      "safety_redline": "Safety redline",
+      "hard_standard": "Hard standard",
+      "preference": "Preference"
+    },
+    "layer": {
+      "l1_fact": "Fact",
+      "l2_standard": "Standard"
+    },
+    "audit": {
+      "title": "Audit log",
+      "time": "Time",
+      "actor": "Actor",
+      "action": "Action",
+      "object": "Object",
+      "empty": "No audit records."
+    },
+    "fkbEntries": {
+      "title": "FKB entries",
+      "import": "＋ Import from document",
+      "layer": "Layer",
+      "level": "Level",
+      "content": "Content",
+      "reason": "Reason",
+      "source": "Source",
+      "version": "Version",
+      "status": "Status",
+      "actions": "Actions",
+      "submitRevise": "Submit revision",
+      "empty": "No entries. Use “Import from document” to create some."
+    },
+    "import": {
+      "title": "Import FKB entries from document",
+      "back": "← Back to entries",
+      "hint": "Supports Markdown (.md), Word (.docx), PDF.",
+      "upload": "Upload and parse",
+      "processing": "Parsing… (structuring the document into draft entries)",
+      "reviewIntro": "Parsed {count} drafts. Review, edit and publish in batch.",
+      "include": "Include",
+      "layer": "Layer",
+      "level": "Level",
+      "content": "Content",
+      "reason": "Reason",
+      "publish": "Publish batch ({count})",
+      "done": "Published {count} entries.",
+      "viewList": "View entries",
+      "next": "Import another document"
+    },
+    "fkbTranslations": {
+      "title": "Translations",
+      "entry": "Entry",
+      "lang": "Language",
+      "text": "Translation",
+      "status": "Status",
+      "version": "Version",
+      "actions": "Actions",
+      "revise": "Revise",
+      "frozenSuffix": " (frozen)",
+      "frozenConfirm": "This translation is frozen. Saving will create a new machine draft and restart understanding confirmation for this entry. Continue?",
+      "empty": "No translations. Machine drafts are generated once an entry is published."
+    },
+    "consensus": {
+      "title": "Consensus matrix",
+      "corner": "Entry / Helper",
+      "empty": "No consensus records."
+    },
+    "summaries": {
+      "title": "Summaries & export",
+      "shares": "Sharing",
+      "helperExport": "Helper export",
+      "period": "Period",
+      "range": "Range",
+      "status": "Status",
+      "actions": "Actions",
+      "monthly": "Monthly",
+      "weekly": "Weekly",
+      "confirmed": "Confirmed",
+      "draft": "Draft",
+      "confirm": "Confirm",
+      "generatePdf": "Generate PDF",
+      "downloadPdf": "Download PDF",
+      "empty": "No summaries. Weekly / month-end jobs will generate drafts."
+    },
+    "shares": {
+      "title": "Sharing",
+      "back": "← Back to summaries & export",
+      "records": "Granted records",
+      "scope": "Scope",
+      "object": "Object",
+      "notice": "Notice event",
+      "time": "Time",
+      "grant": "Grant to agency",
+      "scopeSummary": "Monthly summary",
+      "scopeThread": "Thread",
+      "placeholder": "Object ID (summary_id / thread_id)",
+      "error": "Grant failed: check the object ID belongs to this space.",
+      "empty": "No sharing grants."
+    },
+    "export": {
+      "title": "Helper record export",
+      "back": "← Back to summaries & export",
+      "member": "Helper",
+      "status": "Status",
+      "actions": "Actions",
+      "generate": "Generate export",
+      "scheduled": " scheduled ✓",
+      "empty": "No helper members."
+    },
+    "space": {
+      "title": "Space config",
+      "empty": "Page skeleton — the full form lands with a later task."
+    },
+    "members": {
+      "title": "Member binding",
+      "empty": "Page skeleton — the full form lands with a later task."
+    }
   }
 }

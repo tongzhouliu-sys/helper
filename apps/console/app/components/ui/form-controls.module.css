@@ -1,0 +1,35 @@
+/* 表单控件 —— 统一 input / select / textarea 外观。 */
+
+.control {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--sp-2) var(--sp-3);
+  outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-muted);
+}
+
+.control:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 文本域：表格内联编辑用，宽度占满单元格 */
+.textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+}
+
+.select {
+  width: 100%;
+  cursor: pointer;
+}

@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ApiError, apiFetch } from "@/lib/api-client";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { Button } from "@/app/components/ui/button";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { Select, Textarea } from "@/app/components/ui/form-controls";
 
 type Step = "upload" | "processing" | "review" | "done";
 
@@ -26,20 +30,13 @@ interface ReviewRow extends DraftEntry {
   included: boolean;
 }
 
-// The importer only ever proposes l1_fact / l2_standard (l3–l5 are
-// system-populated); restrict the reviewer's layer dropdown to match.
 const LAYER_OPTIONS = ["l1_fact", "l2_standard"];
 const LEVEL_OPTIONS = ["safety_redline", "hard_standard", "preference"];
 
-/**
- * Cold-start import wizard (§5.8, §7.2, E4-T07): upload a document →
- * poll the worker parse job → review/edit each draft entry → batch
- * publish the approved subset. Upload and the poll/review calls bypass
- * the Refine data provider (multipart upload and a non-BaseRecord job
- * shape don't fit its verbs) and hit apiFetch directly, same as the
- * login page's OTP step.
- */
 export default function FkbImportPage() {
+  const t = useTranslations("admin.import");
+  const tl = useTranslations("admin.level");
+  const tlay = useTranslations("admin.layer");
   const [step, setStep] = useState<Step>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -65,7 +62,6 @@ export default function FkbImportPage() {
     }
   }
 
-  // Poll the parse job (no fractional progress — just a status string).
   useEffect(() => {
     if (step !== "processing" || !jobId) return;
     let active = true;
@@ -127,79 +123,79 @@ export default function FkbImportPage() {
 
   return (
     <ConsoleShell>
-      <h1>从文档导入 FKB 条目</h1>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
       <p>
-        <Link href="/fkb-entries">← 返回条目列表</Link>
+        <Link href="/fkb-entries">{t("back")}</Link>
       </p>
 
       {step === "upload" && (
         <form onSubmit={handleUpload}>
-          <p>支持 Markdown（.md）、Word（.docx）、PDF。</p>
+          <p>{t("hint")}</p>
           <input
             type="file"
             accept=".md,.docx,.pdf"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             required
           />
-          <button type="submit" disabled={!file}>
-            上传并解析
-          </button>
+          <Button type="submit" variant="primary" disabled={!file}>
+            {t("upload")}
+          </Button>
         </form>
       )}
 
-      {step === "processing" && <p>解析中…（文档正在结构化为条目草案）</p>}
+      {step === "processing" && <p>{t("processing")}</p>}
 
       {step === "review" && (
         <>
-          <p>共解析出 {rows.length} 条草案，勾选并按需编辑后批量发布。</p>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <p>{t("reviewIntro", { count: rows.length })}</p>
+          <table className={tableStyles.table}>
             <thead>
               <tr>
-                <th style={cellStyle}>纳入</th>
-                <th style={cellStyle}>层级</th>
-                <th style={cellStyle}>强度</th>
-                <th style={cellStyle}>内容</th>
-                <th style={cellStyle}>原因</th>
+                <th>{t("include")}</th>
+                <th>{t("layer")}</th>
+                <th>{t("level")}</th>
+                <th>{t("content")}</th>
+                <th>{t("reason")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, index) => (
                 <tr key={index}>
-                  <td style={cellStyle}>
+                  <td>
                     <input
                       type="checkbox"
                       checked={row.included}
                       onChange={(e) => updateRow(index, { included: e.target.checked })}
                     />
                   </td>
-                  <td style={cellStyle}>
-                    <select
+                  <td>
+                    <Select
                       value={row.layer}
                       onChange={(e) => updateRow(index, { layer: e.target.value })}
                     >
                       {LAYER_OPTIONS.map((l) => (
-                        <option key={l} value={l}>{l}</option>
+                        <option key={l} value={l}>{tlay(l as "l1_fact")}</option>
                       ))}
-                    </select>
+                    </Select>
                   </td>
-                  <td style={cellStyle}>
-                    <select
+                  <td>
+                    <Select
                       value={row.level}
                       onChange={(e) => updateRow(index, { level: e.target.value })}
                     >
                       {LEVEL_OPTIONS.map((lv) => (
-                        <option key={lv} value={lv}>{lv}</option>
+                        <option key={lv} value={lv}>{tl(lv as "safety_redline")}</option>
                       ))}
-                    </select>
+                    </Select>
                   </td>
-                  <td style={cellStyle}>
-                    <textarea
+                  <td>
+                    <Textarea
                       value={row.canonical_text}
                       onChange={(e) => updateRow(index, { canonical_text: e.target.value })}
                     />
                   </td>
-                  <td style={cellStyle}>
-                    <textarea
+                  <td>
+                    <Textarea
                       value={row.reason}
                       onChange={(e) => updateRow(index, { reason: e.target.value })}
                     />
@@ -208,30 +204,23 @@ export default function FkbImportPage() {
               ))}
             </tbody>
           </table>
-          <button onClick={handlePublish} disabled={includedCount === 0}>
-            批量发布（{includedCount} 条）
-          </button>
+          <Button variant="primary" onClick={handlePublish} disabled={includedCount === 0}>
+            {t("publish", { count: includedCount })}
+          </Button>
         </>
       )}
 
       {step === "done" && (
         <>
-          <p>已发布 {publishedCount} 条条目。</p>
+          <p>{t("done", { count: publishedCount })}</p>
           <p>
-            <Link href="/fkb-entries">查看条目列表</Link>
+            <Link href="/fkb-entries">{t("viewList")}</Link>
           </p>
-          <button onClick={reset}>继续导入下一份文档</button>
+          <Button variant="secondary" onClick={reset}>{t("next")}</Button>
         </>
       )}
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p style={{ color: "var(--danger)" }}>{error}</p>}
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-  verticalAlign: "top",
-};

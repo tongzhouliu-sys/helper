@@ -3,7 +3,12 @@
 import { useCustomMutation, useList } from "@refinedev/core";
 import Link from "next/link";
 import { useState } from "react";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { useTranslations } from "next-intl";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { Button } from "@/app/components/ui/button";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { LoadingState, ErrorState, EmptyState } from "@/app/components/ui/state-view";
+import { Input, Select } from "@/app/components/ui/form-controls";
 
 interface ShareRow {
   id: string;
@@ -14,12 +19,9 @@ interface ShareRow {
   created_at: string;
 }
 
-/**
- * Directed sharing to the agency (§3.4-G5, E5-T06): grant a summary or
- * thread, and see the grant trail (each grant is itself the both-visible
- * notice record). Sub-page of 总结与导出.
- */
 export default function SharesPage() {
+  const t = useTranslations("admin.shares");
+  const tc = useTranslations("admin.common");
   const { data, isLoading, isError, refetch } = useList<ShareRow>({ resource: "shares" });
   const { mutate: custom } = useCustomMutation();
   const [scope, setScope] = useState("summary");
@@ -36,72 +38,62 @@ export default function SharesPage() {
           setObjectId("");
           refetch();
         },
-        onError: () => setError("授权失败：请确认对象 ID 属于本空间。"),
+        onError: () => setError(t("error")),
       },
     );
   }
 
   return (
     <ConsoleShell>
-      <h1>共享授权</h1>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
       <p>
-        <Link href="/summaries">← 返回总结与导出</Link>
+        <Link href="/summaries">{t("back")}</Link>
       </p>
 
-      <form onSubmit={submit} style={{ marginBottom: "1.5rem" }}>
-        <select value={scope} onChange={(e) => setScope(e.target.value)}>
-          <option value="summary">月总结</option>
-          <option value="thread">沟通线程</option>
-        </select>
-        <input
+      <form onSubmit={submit} style={{ marginBottom: "var(--sp-6)", display: "flex", gap: "var(--sp-2)", alignItems: "center" }}>
+        <Select value={scope} onChange={(e) => setScope(e.target.value)}>
+          <option value="summary">{t("scopeSummary")}</option>
+          <option value="thread">{t("scopeThread")}</option>
+        </Select>
+        <Input
           value={objectId}
           onChange={(e) => setObjectId(e.target.value)}
-          placeholder="对象 ID (summary_id / thread_id)"
-          style={{ width: 320, margin: "0 0.5rem" }}
+          placeholder={t("placeholder")}
+          style={{ width: 320 }}
           required
         />
-        <button type="submit">授权给中介</button>
+        <Button type="submit" variant="primary">{t("grant")}</Button>
       </form>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p style={{ color: "var(--danger)" }}>{error}</p>}
 
-      <h2>已授权记录</h2>
-      {isLoading && <p>加载中…</p>}
-      {isError && <p>加载失败，请重试。</p>}
-      {!isLoading && !isError && (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <h2 className={shellStyles.title} style={{ fontSize: "var(--text-xl)", marginTop: "var(--sp-6)" }}>
+        {t("records")}
+      </h2>
+      {isLoading && <LoadingState label={tc("loading")} />}
+      {isError && <ErrorState label={tc("error")} onRetry={() => refetch()} />}
+      {!isLoading && !isError && data?.data.length === 0 && <EmptyState label={t("empty")} />}
+      {!isLoading && !isError && data && data.data.length > 0 && (
+        <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th style={cellStyle}>范围</th>
-              <th style={cellStyle}>对象</th>
-              <th style={cellStyle}>通知事件</th>
-              <th style={cellStyle}>时间</th>
+              <th>{t("scope")}</th>
+              <th>{t("object")}</th>
+              <th>{t("notice")}</th>
+              <th>{t("time")}</th>
             </tr>
           </thead>
           <tbody>
-            {data?.data.map((row) => (
+            {data.data.map((row) => (
               <tr key={row.id}>
-                <td style={cellStyle}>{row.scope === "summary" ? "月总结" : "线程"}</td>
-                <td style={cellStyle}>{row.object_id}</td>
-                <td style={cellStyle}>{row.notice_event_id}</td>
-                <td style={cellStyle}>{new Date(row.created_at).toLocaleString()}</td>
+                <td>{row.scope === "summary" ? t("scopeSummary") : t("scopeThread")}</td>
+                <td className={tableStyles.mono}>{row.object_id}</td>
+                <td className={tableStyles.mono}>{row.notice_event_id}</td>
+                <td className={tableStyles.mono}>{new Date(row.created_at).toLocaleString()}</td>
               </tr>
             ))}
-            {data?.data.length === 0 && (
-              <tr>
-                <td style={cellStyle} colSpan={4}>
-                  暂无共享授权记录。
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       )}
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-};

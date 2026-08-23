@@ -1,0 +1,66 @@
+/* 基础 UI 组件共享样式 —— token 一律引用 var(--…)，不写死色值。 */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.2;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* 主按钮：唯一的正向/推进动作 */
+.primary {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.primary:not(:disabled):hover {
+  filter: brightness(0.94);
+}
+.primary:not(:disabled):active {
+  filter: brightness(0.88);
+}
+
+/* 次按钮：中性动作（编辑/发布/生成） */
+.secondary {
+  background: var(--surface);
+  color: var(--foreground);
+  border-color: var(--border-strong);
+}
+.secondary:not(:disabled):hover {
+  background: var(--surface-muted);
+  border-color: var(--foreground);
+}
+
+/* 危险按钮：破坏性动作（停用等） */
+.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.danger:not(:disabled):hover {
+  background: var(--danger-muted);
+}
+
+/* 幽灵按钮：弱化动作（取消/返回） */
+.ghost {
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.ghost:not(:disabled):hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}

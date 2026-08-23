@@ -1,0 +1,80 @@
+/* 通用数据表 —— 表头与数据行视觉分离、行 hover、对齐编码语义。 */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+/* 表头：底衬 + 与数据行的视觉分离 */
+.table thead th {
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  background: var(--surface-muted);
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* 数据单元格 */
+.table tbody td {
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+/* 行头（consensus 矩阵第一列用 th 作条目标签） */
+.table tbody th {
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* 末行去底边（让圆角容器干净收尾） */
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+/* 行 hover：提升扫描性 */
+.table tbody tr:hover td,
+.table tbody tr:hover th {
+  background: var(--surface-muted);
+}
+
+/* 数字列右对齐，文本列左对齐（编码真实语义） */
+.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  text-align: left;
+}
+
+/* 等宽数据（ID / 编号 / 时间戳） */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 矩阵 / 居中状态单元格 */
+.center {
+  text-align: center;
+}
+
+/* 空单元格（矩阵里的「—」）弱化 */
+.emptyCell {
+  text-align: center;
+  color: var(--muted-foreground);
+}

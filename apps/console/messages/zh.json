@@ -21,5 +21,159 @@
   },
   "access": {
     "denied": "本账号无 Web 访问权限"
+  },
+  "admin": {
+    "shell": {
+      "title": "控制台",
+      "logout": "退出登录"
+    },
+    "nav": {
+      "space": "空间配置",
+      "members": "成员绑定",
+      "fkbEntries": "FKB 条目管理",
+      "fkbTranslations": "译文资产",
+      "consensus": "共识状态矩阵",
+      "summaries": "总结与导出",
+      "audit": "审计日志"
+    },
+    "common": {
+      "loading": "加载中…",
+      "error": "加载失败，请重试。",
+      "save": "保存",
+      "cancel": "取消",
+      "edit": "编辑",
+      "publish": "发布",
+      "revise": "修订",
+      "retire": "停用",
+      "back": "← 返回",
+      "empty": "暂无记录。"
+    },
+    "status": {
+      "proposed": "待发布",
+      "published": "已发布",
+      "retired": "已停用",
+      "draft": "草稿",
+      "confirmed": "已确认",
+      "frozen": "已冻结",
+      "machine_draft": "机翻初稿",
+      "informed": "已告知",
+      "understood": "已理解"
+    },
+    "level": {
+      "safety_redline": "安全红线",
+      "hard_standard": "硬性标准",
+      "preference": "偏好"
+    },
+    "layer": {
+      "l1_fact": "事实",
+      "l2_standard": "标准"
+    },
+    "audit": {
+      "title": "审计日志",
+      "time": "时间",
+      "actor": "操作者",
+      "action": "动作",
+      "object": "对象",
+      "empty": "暂无审计记录。"
+    },
+    "fkbEntries": {
+      "title": "FKB 条目管理",
+      "import": "＋ 从文档导入",
+      "layer": "层级",
+      "level": "强度",
+      "content": "内容",
+      "reason": "原因",
+      "source": "来源",
+      "version": "版本",
+      "status": "状态",
+      "actions": "操作",
+      "submitRevise": "提交修订",
+      "empty": "暂无条目。可通过「从文档导入」批量创建。"
+    },
+    "import": {
+      "title": "从文档导入 FKB 条目",
+      "back": "← 返回条目列表",
+      "hint": "支持 Markdown（.md）、Word（.docx）、PDF。",
+      "upload": "上传并解析",
+      "processing": "解析中…（文档正在结构化为条目草案）",
+      "reviewIntro": "共解析出 {count} 条草案，勾选并按需编辑后批量发布。",
+      "include": "纳入",
+      "layer": "层级",
+      "level": "强度",
+      "content": "内容",
+      "reason": "原因",
+      "publish": "批量发布（{count} 条）",
+      "done": "已发布 {count} 条条目。",
+      "viewList": "查看条目列表",
+      "next": "继续导入下一份文档"
+    },
+    "fkbTranslations": {
+      "title": "译文资产",
+      "entry": "条目",
+      "lang": "语言",
+      "text": "译文",
+      "status": "状态",
+      "version": "版本",
+      "actions": "操作",
+      "revise": "修订",
+      "frozenSuffix": "（已冻结）",
+      "frozenConfirm": "此译文已冻结。保存将创建新的机翻版本并重启该条目的理解确认，确定继续？",
+      "empty": "暂无译文资产。条目发布后会生成各语言机翻初稿。"
+    },
+    "consensus": {
+      "title": "共识状态矩阵",
+      "corner": "条目 / 雇员",
+      "empty": "暂无共识状态记录。"
+    },
+    "summaries": {
+      "title": "总结与导出",
+      "shares": "共享授权",
+      "helperExport": "雇员导出",
+      "period": "周期",
+      "range": "区间",
+      "status": "状态",
+      "actions": "操作",
+      "monthly": "月总结",
+      "weekly": "周总结",
+      "confirmed": "已确认",
+      "draft": "草稿",
+      "confirm": "确认",
+      "generatePdf": "生成 PDF",
+      "downloadPdf": "下载 PDF",
+      "empty": "暂无总结。周日 / 月末的定时任务会生成草稿。"
+    },
+    "shares": {
+      "title": "共享授权",
+      "back": "← 返回总结与导出",
+      "records": "已授权记录",
+      "scope": "范围",
+      "object": "对象",
+      "notice": "通知事件",
+      "time": "时间",
+      "grant": "授权给中介",
+      "scopeSummary": "月总结",
+      "scopeThread": "线程",
+      "placeholder": "对象 ID (summary_id / thread_id)",
+      "error": "授权失败：请确认对象 ID 属于本空间。",
+      "empty": "暂无共享授权记录。"
+    },
+    "export": {
+      "title": "雇员记录导出",
+      "back": "← 返回总结与导出",
+      "member": "雇员",
+      "status": "状态",
+      "actions": "操作",
+      "generate": "生成导出包",
+      "scheduled": " 已排程 ✓",
+      "empty": "暂无雇员成员。"
+    },
+    "space": {
+      "title": "空间配置",
+      "empty": "页面骨架，具体表单待后续任务实现。"
+    },
+    "members": {
+      "title": "成员绑定",
+      "empty": "页面骨架，具体表单待后续任务实现。"
+    }
   }
 }

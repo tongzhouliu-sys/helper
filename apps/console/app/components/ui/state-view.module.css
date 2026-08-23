@@ -1,0 +1,27 @@
+/* 状态视图 —— 加载/错误/空态的统一呈现。 */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+}
+
+/* 错误态用危险色，明显区分于空态 */
+.error {
+  color: var(--danger);
+}
+
+.icon {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.retry {
+  margin-top: var(--sp-2);
+}

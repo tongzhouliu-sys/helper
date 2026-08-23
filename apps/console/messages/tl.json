@@ -21,5 +21,159 @@
   },
   "access": {
     "denied": "Walang Web access ang account na ito"
+  },
+  "admin": {
+    "shell": {
+      "title": "Konsol",
+      "logout": "Mag-sign out"
+    },
+    "nav": {
+      "space": "Config ng espasyo",
+      "members": "Pagbubuklod ng miyembro",
+      "fkbEntries": "Mga entry ng FKB",
+      "fkbTranslations": "Mga asset ng pagsasalin",
+      "consensus": "Matrix ng consensus",
+      "summaries": "Mga buod at export",
+      "audit": "Log ng audit"
+    },
+    "common": {
+      "loading": "Naglo-load…",
+      "error": "Nabigong mag-load. Subukan muli.",
+      "save": "I-save",
+      "cancel": "Kanselahin",
+      "edit": "I-edit",
+      "publish": "I-publish",
+      "revise": "I-rebisa",
+      "retire": "I-retiro",
+      "back": "← Bumalik",
+      "empty": "Walang tala."
+    },
+    "status": {
+      "proposed": "Iminungkahi",
+      "published": "Na-publish",
+      "retired": "Na-retiro",
+      "draft": "Draft",
+      "confirmed": "Nakumpirma",
+      "frozen": "Naka-freeze",
+      "machine_draft": "Machine draft",
+      "informed": "Napaalam",
+      "understood": "Naunawaan"
+    },
+    "level": {
+      "safety_redline": "Safety redline",
+      "hard_standard": "Matibay na pamantayan",
+      "preference": "Kagustuhan"
+    },
+    "layer": {
+      "l1_fact": "Katotohanan",
+      "l2_standard": "Pamantayan"
+    },
+    "audit": {
+      "title": "Log ng audit",
+      "time": "Oras",
+      "actor": "Actor",
+      "action": "Aksyon",
+      "object": "Object",
+      "empty": "Walang tala ng audit."
+    },
+    "fkbEntries": {
+      "title": "Mga entry ng FKB",
+      "import": "＋ Mag-import mula sa dokumento",
+      "layer": "Layer",
+      "level": "Antas",
+      "content": "Nilalaman",
+      "reason": "Dahilan",
+      "source": "Pinagmulan",
+      "version": "Bersyon",
+      "status": "Status",
+      "actions": "Mga aksyon",
+      "submitRevise": "Ipadala ang rebisyon",
+      "empty": "Walang entry. Gamitin ang “Mag-import mula sa dokumento” para gumawa."
+    },
+    "import": {
+      "title": "Mag-import ng mga entry ng FKB mula sa dokumento",
+      "back": "← Bumalik sa mga entry",
+      "hint": "Sumusuporta sa Markdown (.md), Word (.docx), PDF.",
+      "upload": "I-upload at i-parse",
+      "processing": "Nagpa-parse… (iniistruktura ang dokumento bilang mga draft)",
+      "reviewIntro": "May {count} draft. Suriin, i-edit, at i-publish nang sabay-sabay.",
+      "include": "Isama",
+      "layer": "Layer",
+      "level": "Antas",
+      "content": "Nilalaman",
+      "reason": "Dahilan",
+      "publish": "I-publish ({count})",
+      "done": "Na-publish ang {count} na entry.",
+      "viewList": "Tingnan ang mga entry",
+      "next": "Mag-import ng ibang dokumento"
+    },
+    "fkbTranslations": {
+      "title": "Mga asset ng pagsasalin",
+      "entry": "Entry",
+      "lang": "Wika",
+      "text": "Pagsasalin",
+      "status": "Status",
+      "version": "Bersyon",
+      "actions": "Mga aksyon",
+      "revise": "I-rebisa",
+      "frozenSuffix": " (naka-freeze)",
+      "frozenConfirm": "Naka-freeze ang pagsasaling ito. Ang pag-save ay gagawa ng bagong machine draft at i-restart ang kumpirmasyon. Ituloy?",
+      "empty": "Walang pagsasalin. Gagawa ng machine draft kapag na-publish ang entry."
+    },
+    "consensus": {
+      "title": "Matrix ng consensus",
+      "corner": "Entry / Katulong",
+      "empty": "Walang tala ng consensus."
+    },
+    "summaries": {
+      "title": "Mga buod at export",
+      "shares": "Pagbabahagi",
+      "helperExport": "Export ng katulong",
+      "period": "Panahon",
+      "range": "Saklaw",
+      "status": "Status",
+      "actions": "Mga aksyon",
+      "monthly": "Buwanan",
+      "weekly": "Lingguhan",
+      "confirmed": "Nakumpirma",
+      "draft": "Draft",
+      "confirm": "Kumpirmahin",
+      "generatePdf": "Gumawa ng PDF",
+      "downloadPdf": "I-download ang PDF",
+      "empty": "Walang buod. Gagawa ng draft ang lingguhan / katapusan ng buwan."
+    },
+    "shares": {
+      "title": "Pagbabahagi",
+      "back": "← Bumalik sa mga buod at export",
+      "records": "Mga pahintulot na ibinigay",
+      "scope": "Saklaw",
+      "object": "Object",
+      "notice": "Kaganapan ng paunawa",
+      "time": "Oras",
+      "grant": "Bigyan ng access ang ahensya",
+      "scopeSummary": "Buwanang buod",
+      "scopeThread": "Thread",
+      "placeholder": "Object ID (summary_id / thread_id)",
+      "error": "Nabigo: tiyaking kabilang sa espasyong ito ang object ID.",
+      "empty": "Walang pahintulot sa pagbabahagi."
+    },
+    "export": {
+      "title": "Export ng tala ng katulong",
+      "back": "← Bumalik sa mga buod at export",
+      "member": "Katulong",
+      "status": "Status",
+      "actions": "Mga aksyon",
+      "generate": "Gumawa ng export",
+      "scheduled": " naka-iskedyul ✓",
+      "empty": "Walang miyembrong katulong."
+    },
+    "space": {
+      "title": "Config ng espasyo",
+      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task."
+    },
+    "members": {
+      "title": "Pagbubuklod ng miyembro",
+      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task."
+    }
   }
 }

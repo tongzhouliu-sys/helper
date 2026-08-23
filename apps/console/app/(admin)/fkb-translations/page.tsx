@@ -2,7 +2,14 @@
 
 import { useCustomMutation, useList } from "@refinedev/core";
 import { useState } from "react";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { useTranslations } from "next-intl";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { Button } from "@/app/components/ui/button";
+import { StatusPill } from "@/app/components/ui/status-pill";
+import { statusTone } from "@/app/components/ui/status-map";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { LoadingState, ErrorState, EmptyState } from "@/app/components/ui/state-view";
+import { Textarea } from "@/app/components/ui/form-controls";
 
 interface TranslationRow {
   id: string;
@@ -19,14 +26,10 @@ interface EntryRow {
   canonical_text: string;
 }
 
-/**
- * Translation assets (§7.2 GET/PATCH /fkb/translations, E4-T08). View
- * per entry × language, correct a machine_draft in place. A frozen
- * translation is never mutated — saving one PATCHes a *new*
- * machine_draft version on top (server-side, §5.7 "修订=新版本"), so the
- * UI warns before doing so.
- */
 export default function FkbTranslationsPage() {
+  const t = useTranslations("admin.fkbTranslations");
+  const ts = useTranslations("admin.status");
+  const tc = useTranslations("admin.common");
   const { data, isLoading, isError, refetch } = useList<TranslationRow>({
     resource: "fkb-translations",
   });
@@ -50,10 +53,7 @@ export default function FkbTranslationsPage() {
   }
 
   function save(row: TranslationRow) {
-    if (
-      row.state === "frozen" &&
-      !window.confirm("此译文已冻结。保存将创建新的机翻版本并重启该条目的理解确认，确定继续？")
-    ) {
+    if (row.state === "frozen" && !window.confirm(t("frozenConfirm"))) {
       return;
     }
     custom(
@@ -68,29 +68,31 @@ export default function FkbTranslationsPage() {
 
   return (
     <ConsoleShell>
-      <h1>译文资产</h1>
-      {isLoading && <p>加载中…</p>}
-      {isError && <p>加载失败，请重试。</p>}
-      {!isLoading && !isError && (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
+
+      {isLoading && <LoadingState label={tc("loading")} />}
+      {isError && <ErrorState label={tc("error")} onRetry={() => refetch()} />}
+      {!isLoading && !isError && data?.data.length === 0 && <EmptyState label={t("empty")} />}
+      {!isLoading && !isError && data && data.data.length > 0 && (
+        <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th style={cellStyle}>条目</th>
-              <th style={cellStyle}>语言</th>
-              <th style={cellStyle}>译文</th>
-              <th style={cellStyle}>状态</th>
-              <th style={cellStyle}>版本</th>
-              <th style={cellStyle}>操作</th>
+              <th>{t("entry")}</th>
+              <th>{t("lang")}</th>
+              <th>{t("text")}</th>
+              <th>{t("status")}</th>
+              <th className={tableStyles.num}>{t("version")}</th>
+              <th>{t("actions")}</th>
             </tr>
           </thead>
           <tbody>
-            {data?.data.map((row) => (
+            {data.data.map((row) => (
               <tr key={row.id}>
-                <td style={cellStyle}>{entryLabel(row.entry_id)}</td>
-                <td style={cellStyle}>{row.lang}</td>
-                <td style={cellStyle}>
+                <td>{entryLabel(row.entry_id)}</td>
+                <td className={tableStyles.mono}>{row.lang}</td>
+                <td>
                   {editingId === row.id ? (
-                    <textarea
+                    <Textarea
                       value={draftText}
                       onChange={(e) => setDraftText(e.target.value)}
                     />
@@ -98,40 +100,28 @@ export default function FkbTranslationsPage() {
                     row.text
                   )}
                 </td>
-                <td style={cellStyle}>
-                  {row.state}
-                  {row.state === "frozen" && "（已冻结）"}
+                <td>
+                  <StatusPill tone={statusTone(row.state)}>
+                    {ts(row.state as "proposed")}
+                    {row.state === "frozen" && t("frozenSuffix")}
+                  </StatusPill>
                 </td>
-                <td style={cellStyle}>{row.version}</td>
-                <td style={cellStyle}>
+                <td className={tableStyles.num}>{row.version}</td>
+                <td>
                   {editingId === row.id ? (
                     <>
-                      <button onClick={() => save(row)}>保存</button>
-                      <button onClick={() => setEditingId(null)}>取消</button>
+                      <Button variant="primary" onClick={() => save(row)}>{tc("save")}</Button>{" "}
+                      <Button variant="ghost" onClick={() => setEditingId(null)}>{tc("cancel")}</Button>
                     </>
                   ) : (
-                    <button onClick={() => startEdit(row)}>修订</button>
+                    <Button variant="secondary" onClick={() => startEdit(row)}>{t("revise")}</Button>
                   )}
                 </td>
               </tr>
             ))}
-            {data?.data.length === 0 && (
-              <tr>
-                <td style={cellStyle} colSpan={6}>
-                  暂无译文资产。条目发布后会生成各语言机翻初稿。
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       )}
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-  verticalAlign: "top",
-};

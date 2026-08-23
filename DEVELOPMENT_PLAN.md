@@ -846,6 +846,113 @@
 
 ---
 
+## Epic 9：控制台 UI 美化与设计系统落地
+
+**目标**：在不改后端、不加依赖的前提下，把 `apps/console` 的 7 个后台页 + 4 个子页从「散落 inline style + Arial + 硬编码中文」升级为「统一 token + Geist + i18n + 组件化」，亮暗双套。代表页 `audit` 先行验收，通过后逐页扩展至全站一致。设计契约见 `.claude/skills/admin-ui-design/SKILL.md`（六步流程）与当次对话定稿方案（accent=#4f46e5、文案抽 i18n、亮暗双套）。
+
+**红线（每个 Task 恒成立）**：只碰 `apps/console/app/` 与 `apps/console/messages/`；不新增 npm 依赖（CSS Modules + 扩展 `globals.css` 变量）；复用 `console-shell`/Refine/next-intl；无统计图表/看板/评分/时长元素，无 `last_seen_at`。
+
+**涉及核心目录**：`apps/console/app/`、`apps/console/messages/`
+
+### E9-T01: 设计 token 体系与全局基础样式
+- **开发目标**：把 `globals.css` 从 2 个变量扩展为完整 token，字体切到 Geist，亮暗双套。
+- **输入**：设计契约 §token；`globals.css` / `layout.tsx`（已挂 Geist 变量）。
+- **输出**：`:root` 亮色 14 个颜色 token（`--background` `--surface` `--surface-muted` `--muted-foreground` `--border` `--border-strong` `--accent=#4f46e5` `--accent-foreground` `--accent-muted` `--danger` `--danger-muted` `--success` `--success-muted`）+ 字号/间距/圆角/阴影阶梯；`prefers-color-scheme: dark` 同构 14 键（accent 提亮为 `#818cf8`）；`body { font-family: var(--font-geist-sans) }` 替换 Arial；`.mono` 类接 `--font-geist-mono`。
+- **涉及目录**：`apps/console/app/globals.css`
+- **验收标准**：globals.css 无任何写死 hex（除变量定义本身）；暗色分支变量齐备；Geist 字体实际生效；`npm run build` 通过。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T02: 后台文案 i18n 抽取（admin 命名空间）
+- **开发目标**：把后台 11 个页面的硬编码中文收敛进 `messages/*.json` 的 `admin` 段，动作名全站统一。
+- **输入**：设计契约 §i18n；`lib/i18n/index.tsx`（复用）；`messages/{zh,en,id,tl}.json`。
+- **输出**：`admin.shell` / `admin.nav`（7 项导航标签）/ `admin.common`（保存/取消/编辑/修订/发布/停用/加载中/加载失败/返回/空态）及每页专属段（audit、fkbEntries、import、fkbTranslations、consensus、summaries、shares、export、space、members）；四语同步补齐（zh 为准，en/id/tl 按现有术语风格翻译）。
+- **涉及目录**：`apps/console/messages/`
+- **验收标准**：四语缺键检查为零（四语构建通过）；`useTranslations("admin.*")` 可读取；无评价性措辞（G3 文案审查）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T03: 基础 UI 组件库（Button / StatusPill / StateView / DataTable）
+- **开发目标**：建立可复用的最小组件集，消除 6 处重复 `cellStyle` 与散落按钮。
+- **输入**：E9-T01（token）、E9-T02（文案 key）。
+- **输出**：`app/components/ui/button.tsx`（primary/secondary/danger/ghost，含 hover/active/focus-visible/disabled，尊重 reduced-motion）；`status-pill.tsx`（枚举→徽标：proposed/published/retired/frozen/machine_draft/confirmed/draft/informed/understood 等）；`state-view.tsx`（Loading/Error/Empty 三态）；`data-table.module.css`（表头底、行 hover、数字右对齐、表头/数据分离）。
+- **涉及目录**：`apps/console/app/components/ui/`
+- **验收标准**：每个组件渲染正确且内部零写死色值（全走 `var(--…)`）；亮暗两套下对比度可读；键盘焦点可见。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T04: ConsoleShell 导航壳改造
+- **开发目标**：把侧边栏从 inline style 升级为 CSS Module，接入 i18n 与 accent 激活态。
+- **输入**：E9-T01/T02/T03；`app/components/console-shell.tsx`。
+- **输出**：`console-shell.module.css`；导航标签改读 `t("admin.nav.*")`；「激活导航 = 3px accent 左边条 + `--accent-muted` 底 + 加粗」；hover / 键盘焦点 / `aria-current`；退出登录按钮套 `Button ghost`。
+- **涉及目录**：`apps/console/app/components/console-shell.tsx`、`console-shell.module.css`
+- **验收标准**：7 项导航渲染正确且 URL 不变；激活态清晰可见；`lib/helper/nav.test.ts` 不回归；窄屏侧栏不破版。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T05: 代表页改造 — audit（含截图验收门）
+- **开发目标**：以唯一完整页 `audit` 立全站风格基准，跑通「token + 组件 + i18n」完整闭环。
+- **输入**：E9-T01~T04；`app/(admin)/audit/page.tsx`。
+- **输出**：`audit/page.module.css`；表格套 `DataTable`（时间列等宽字体、对象列左对齐）；空态/加载/错误套 `StateView`；标题层级 + 文案走 i18n。
+- **涉及目录**：`apps/console/app/(admin)/audit/`
+- **验收标准**：启动 `npm run dev` 用 playwright 截图核对（层级/对齐/三态/亮暗）；自评（收敛大胆到一处、删一处多余、移动端不破版、焦点可见、reduced-motion 生效）；**用户 PASS 门：此页验收通过前，不进入 E9-T06 及之后任务。**
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T06: FKB 条目管理 + 导入向导改造
+- **开发目标**：最复杂页的组件化落地——表格 + 内联编辑 + 向导 + 状态徽标。
+- **输入**：E9-T05（已过验收门）；`fkb-entries/page.tsx`、`fkb-entries/import/page.tsx`。
+- **输出**：状态列用 `StatusPill`；操作列按钮分级（编辑/发布=secondary、保存=primary、停用=danger、取消=ghost）；内联 textarea/select 统一控件样式；导入向导四步套 token；错误态统一 `StateView`；文案走 i18n。
+- **涉及目录**：`apps/console/app/(admin)/fkb-entries/`
+- **验收标准**：既有 edit/publish/revise/retire/import 全流程功能不变（对接真实 API 演练）；`headerRow` 不重复定义；窄屏不破版；无新增统计元素。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T07: 译文资产 + 共识状态矩阵改造
+- **开发目标**：落地状态徽标与矩阵表对齐。
+- **输入**：E9-T05；`fkb-translations/page.tsx`、`consensus/page.tsx`。
+- **输出**：`frozen`（已冻结）态 `StatusPill` 高亮 + 修订前确认提示样式；译文编辑控件统一；矩阵表 `DataTable` 对齐（条目列左对齐、状态单元格居中/徽标、`—` 空单元格弱化）；文案走 i18n。
+- **涉及目录**：`apps/console/app/(admin)/fkb-translations/`、`apps/console/app/(admin)/consensus/`
+- **验收标准**：矩阵渲染与 API 数据一致；冻结态提示可读；无任何统计/数值型评价元素（7.3 边界断言）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T08: 总结/共享/导出 + 空间/成员骨架页改造
+- **开发目标**：收尾剩余页，统一 headerRow 抽取与空态。
+- **输入**：E9-T05；`summaries/page.tsx`、`summaries/shares/page.tsx`、`summaries/export/page.tsx`、`space/page.tsx`、`members/page.tsx`。
+- **输出**：`headerRow`（标题 + 右侧操作）抽为公共样式或小组件；`shares` 表单 + 错误态统一；`space`/`members` 骨架页统一空态（`EmptyState` 邀请行动文案）；全走 i18n。
+- **涉及目录**：`apps/console/app/(admin)/summaries/`、`apps/console/app/(admin)/space/`、`apps/console/app/(admin)/members/`
+- **验收标准**：控制台七页 + 四子页风格一致；全站文案动作名统一；窄屏不破版；`npm run test`（vitest）绿色、console build 纳入 CI 且绿。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E9-T09: WhatsApp 绑定页 token 对齐
+- **开发目标**：已较完整的 `wa-binding` 页仅做 token 收敛，不重做视觉。
+- **输入**：E9-T01；`settings/wa-binding/page.tsx`。
+- **输出**：硬编码灰/绿/红/边框色替换为 `var(--…)`；`primaryBtn` 绿保留（WhatsApp 品牌色，不并入主 accent），仅收敛色值来源。
+- **涉及目录**：`apps/console/app/(admin)/settings/wa-binding/`
+- **验收标准**：视觉与现状一致，仅色值来源 token 化；绑定流程功能不变。
+- **状态**：
+  - [ ] 未完成
+
+---
+
 # 开发顺序与执行指令
 
 1. 1. 严格按照 E1 → E2 → E3 → E4 → E5 → E6 → E7 → E8 的顺序开发。

@@ -3,7 +3,11 @@
 import { useCustomMutation, useList } from "@refinedev/core";
 import Link from "next/link";
 import { useState } from "react";
-import { ConsoleShell } from "@/app/components/console-shell";
+import { useTranslations } from "next-intl";
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { Button } from "@/app/components/ui/button";
+import { tableStyles } from "@/app/components/ui/data-table";
+import { LoadingState, ErrorState, EmptyState } from "@/app/components/ui/state-view";
 
 interface MemberRow {
   id: string;
@@ -12,12 +16,9 @@ interface MemberRow {
   status: string;
 }
 
-/**
- * Employee data export trigger (§3.4-G4, E5-T06): pick a helper and
- * enqueue their records export (events, consensus, summaries → JSON+PDF).
- * Sub-page of 总结与导出.
- */
 export default function HelperExportPage() {
+  const t = useTranslations("admin.export");
+  const tc = useTranslations("admin.common");
   const { data, isLoading, isError } = useList<MemberRow>({ resource: "members" });
   const { mutate: custom } = useCustomMutation();
   const [scheduled, setScheduled] = useState<string | null>(null);
@@ -34,48 +35,37 @@ export default function HelperExportPage() {
 
   return (
     <ConsoleShell>
-      <h1>雇员记录导出</h1>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
       <p>
-        <Link href="/summaries">← 返回总结与导出</Link>
+        <Link href="/summaries">{t("back")}</Link>
       </p>
-      {isLoading && <p>加载中…</p>}
-      {isError && <p>加载失败，请重试。</p>}
-      {!isLoading && !isError && (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+
+      {isLoading && <LoadingState label={tc("loading")} />}
+      {isError && <ErrorState label={tc("error")} />}
+      {!isLoading && !isError && helpers.length === 0 && <EmptyState label={t("empty")} />}
+      {!isLoading && !isError && helpers.length > 0 && (
+        <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th style={cellStyle}>雇员</th>
-              <th style={cellStyle}>状态</th>
-              <th style={cellStyle}>操作</th>
+              <th>{t("member")}</th>
+              <th>{t("status")}</th>
+              <th>{t("actions")}</th>
             </tr>
           </thead>
           <tbody>
             {helpers.map((m) => (
               <tr key={m.id}>
-                <td style={cellStyle}>{m.wa_id}</td>
-                <td style={cellStyle}>{m.status}</td>
-                <td style={cellStyle}>
-                  <button onClick={() => triggerExport(m.id)}>生成导出包</button>
-                  {scheduled === m.id && <span> 已排程 ✓</span>}
+                <td className={tableStyles.mono}>{m.wa_id}</td>
+                <td>{m.status}</td>
+                <td>
+                  <Button variant="secondary" onClick={() => triggerExport(m.id)}>{t("generate")}</Button>
+                  {scheduled === m.id && <span>{t("scheduled")}</span>}
                 </td>
               </tr>
             ))}
-            {helpers.length === 0 && (
-              <tr>
-                <td style={cellStyle} colSpan={3}>
-                  暂无雇员成员。
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       )}
     </ConsoleShell>
   );
 }
-
-const cellStyle: React.CSSProperties = {
-  border: "1px solid #ddd",
-  padding: "0.5rem",
-  textAlign: "left",
-};

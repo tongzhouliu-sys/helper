@@ -21,5 +21,159 @@
   },
   "access": {
     "denied": "Akun ini tidak memiliki akses Web"
+  },
+  "admin": {
+    "shell": {
+      "title": "Konsol",
+      "logout": "Keluar"
+    },
+    "nav": {
+      "space": "Konfigurasi ruang",
+      "members": "Ikatan anggota",
+      "fkbEntries": "Entri FKB",
+      "fkbTranslations": "Aset terjemahan",
+      "consensus": "Matriks konsensus",
+      "summaries": "Ringkasan & ekspor",
+      "audit": "Log audit"
+    },
+    "common": {
+      "loading": "Memuat…",
+      "error": "Gagal memuat. Coba lagi.",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "edit": "Edit",
+      "publish": "Terbitkan",
+      "revise": "Revisi",
+      "retire": "Nonaktifkan",
+      "back": "← Kembali",
+      "empty": "Tidak ada catatan."
+    },
+    "status": {
+      "proposed": "Diusulkan",
+      "published": "Diterbitkan",
+      "retired": "Dinonaktifkan",
+      "draft": "Draf",
+      "confirmed": "Dikonfirmasi",
+      "frozen": "Dibekukan",
+      "machine_draft": "Draf mesin",
+      "informed": "Diberi tahu",
+      "understood": "Dipahami"
+    },
+    "level": {
+      "safety_redline": "Batas aman",
+      "hard_standard": "Standar keras",
+      "preference": "Preferensi"
+    },
+    "layer": {
+      "l1_fact": "Fakta",
+      "l2_standard": "Standar"
+    },
+    "audit": {
+      "title": "Log audit",
+      "time": "Waktu",
+      "actor": "Aktor",
+      "action": "Aksi",
+      "object": "Objek",
+      "empty": "Tidak ada catatan audit."
+    },
+    "fkbEntries": {
+      "title": "Entri FKB",
+      "import": "＋ Impor dari dokumen",
+      "layer": "Lapisan",
+      "level": "Tingkat",
+      "content": "Isi",
+      "reason": "Alasan",
+      "source": "Sumber",
+      "version": "Versi",
+      "status": "Status",
+      "actions": "Aksi",
+      "submitRevise": "Kirim revisi",
+      "empty": "Tidak ada entri. Gunakan “Impor dari dokumen” untuk membuat."
+    },
+    "import": {
+      "title": "Impor entri FKB dari dokumen",
+      "back": "← Kembali ke entri",
+      "hint": "Mendukung Markdown (.md), Word (.docx), PDF.",
+      "upload": "Unggah dan urai",
+      "processing": "Mengurai… (menyusun dokumen menjadi draf entri)",
+      "reviewIntro": "Terdapat {count} draf. Tinjau, edit, lalu terbitkan sekaligus.",
+      "include": "Sertakan",
+      "layer": "Lapisan",
+      "level": "Tingkat",
+      "content": "Isi",
+      "reason": "Alasan",
+      "publish": "Terbitkan ({count})",
+      "done": "{count} entri diterbitkan.",
+      "viewList": "Lihat entri",
+      "next": "Impor dokumen lain"
+    },
+    "fkbTranslations": {
+      "title": "Aset terjemahan",
+      "entry": "Entri",
+      "lang": "Bahasa",
+      "text": "Terjemahan",
+      "status": "Status",
+      "version": "Versi",
+      "actions": "Aksi",
+      "revise": "Revisi",
+      "frozenSuffix": " (dibekukan)",
+      "frozenConfirm": "Terjemahan ini dibekukan. Menyimpan akan membuat draf mesin baru dan memulai ulang konfirmasi pemahaman. Lanjutkan?",
+      "empty": "Tidak ada terjemahan. Draf mesin dibuat setelah entri diterbitkan."
+    },
+    "consensus": {
+      "title": "Matriks konsensus",
+      "corner": "Entri / Asisten",
+      "empty": "Tidak ada catatan konsensus."
+    },
+    "summaries": {
+      "title": "Ringkasan & ekspor",
+      "shares": "Berbagi",
+      "helperExport": "Ekspor asisten",
+      "period": "Periode",
+      "range": "Rentang",
+      "status": "Status",
+      "actions": "Aksi",
+      "monthly": "Bulanan",
+      "weekly": "Mingguan",
+      "confirmed": "Dikonfirmasi",
+      "draft": "Draf",
+      "confirm": "Konfirmasi",
+      "generatePdf": "Buat PDF",
+      "downloadPdf": "Unduh PDF",
+      "empty": "Tidak ada ringkasan. Tugas mingguan / akhir bulan akan membuat draf."
+    },
+    "shares": {
+      "title": "Berbagi",
+      "back": "← Kembali ke ringkasan & ekspor",
+      "records": "Catatan yang diberikan",
+      "scope": "Cakupan",
+      "object": "Objek",
+      "notice": "Peristiwa pemberitahuan",
+      "time": "Waktu",
+      "grant": "Beri akses ke agensi",
+      "scopeSummary": "Ringkasan bulanan",
+      "scopeThread": "Utas",
+      "placeholder": "ID objek (summary_id / thread_id)",
+      "error": "Gagal: pastikan ID objek milik ruang ini.",
+      "empty": "Tidak ada pemberian akses."
+    },
+    "export": {
+      "title": "Ekspor catatan asisten",
+      "back": "← Kembali ke ringkasan & ekspor",
+      "member": "Asisten",
+      "status": "Status",
+      "actions": "Aksi",
+      "generate": "Buat paket ekspor",
+      "scheduled": " terjadwal ✓",
+      "empty": "Tidak ada anggota asisten."
+    },
+    "space": {
+      "title": "Konfigurasi ruang",
+      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya."
+    },
+    "members": {
+      "title": "Ikatan anggota",
+      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya."
+    }
   }
 }

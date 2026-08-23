@@ -1,0 +1,134 @@
+/* 控制台导航壳 —— 侧边栏 + 主内容区。 */
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── 侧边栏 ─────────────────────────────────────────────────────────── */
+.nav {
+  width: 224px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: var(--sp-4) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  margin: 0 var(--sp-2) var(--sp-4);
+  color: var(--foreground);
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+/* 导航项：左条 + 底衬激活态 */
+.link {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  color: var(--foreground);
+  font-size: var(--text-base);
+  border-left: 3px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.link:hover {
+  background: var(--surface-muted);
+}
+
+/* 激活态：accent 左边条 + accent-muted 底 + 加粗 */
+.active {
+  background: var(--accent-muted);
+  border-left-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.active:hover {
+  background: var(--accent-muted);
+}
+
+/* 退出登录：沉底 */
+.logout {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+/* ── 主内容区 ───────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  padding: var(--sp-8);
+  min-width: 0;
+}
+
+/* 页面标题 */
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--sp-6);
+  color: var(--foreground);
+}
+
+/* 标题 + 右侧操作行（fkb-entries / summaries 的 headerRow 抽到此） */
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.headerRow .title {
+  margin-bottom: 0;
+}
+
+/* 窄屏：侧栏收窄为顶部横向布局，避免破版 */
+@media (max-width: 720px) {
+  .shell {
+    flex-direction: column;
+  }
+  .nav {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    margin: 0 var(--sp-2);
+  }
+  .list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .link {
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    padding: var(--sp-1) var(--sp-2);
+  }
+  .active {
+    border-bottom-color: var(--accent);
+    border-left-color: transparent;
+  }
+  .logout {
+    margin-top: 0;
+    margin-left: auto;
+  }
+  .main {
+    padding: var(--sp-4);
+  }
+}
