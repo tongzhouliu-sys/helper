@@ -15,6 +15,12 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
+    // The sandboxed npm install downloads the mac-arm64 browser build, but
+    // node reports x64 so Playwright's registry points at a mac-x64 path.
+    // PW_EXECUTABLE_PATH overrides the launched binary (used by local runs).
+    ...(process.env.PW_EXECUTABLE_PATH
+      ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } }
+      : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

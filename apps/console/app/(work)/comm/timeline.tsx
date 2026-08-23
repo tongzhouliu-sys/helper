@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import type { EventView } from "@/lib/comm/api";
 
 /** Timeline (V1.1 §6.2): three event kinds + system events are visually
@@ -20,15 +22,46 @@ export interface TimelineEvent extends EventView {
   audio_url?: string | null;
 }
 
-export function Timeline({ events }: { events: TimelineEvent[] }) {
+export function Timeline({
+  events,
+  onRead,
+}: {
+  events: TimelineEvent[];
+  onRead?: (id: string) => void;
+}) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const readIds = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!onRead || typeof IntersectionObserver === "undefined") return;
+    const root = listRef.current;
+    if (!root) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = (entry.target as HTMLElement).dataset.id;
+          if (!id || readIds.current.has(id)) continue;
+          readIds.current.add(id);
+          onRead(id);
+        }
+      },
+      { threshold: 0.1 },
+    );
+    root.querySelectorAll<HTMLElement>("[data-id]").forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [events, onRead]);
+
   if (events.length === 0) {
     return <p data-testid="timeline-empty">暂无记录</p>;
   }
   return (
-    <ol data-testid="timeline" style={{ listStyle: "none", padding: 0 }}>
+    <ol data-testid="timeline" ref={listRef} style={{ listStyle: "none", padding: 0 }}>
       {events.map((event) => (
         <li
           key={event.id}
+          data-id={event.id}
           className={`timeline-event kind-${event.event_type}`}
           data-kind={event.event_type}
           style={{
@@ -40,6 +73,11 @@ export function Timeline({ events }: { events: TimelineEvent[] }) {
         >
           <span className="event-kind">{KIND_LABEL[event.event_type] ?? event.event_type}</span>
           {event.level && <span className="event-level"> · {event.level}</span>}
+          {(event.display_text ?? event.source_text) && (
+            <p className="event-body" data-testid="event-body">
+              {event.display_text ?? event.source_text}
+            </p>
+          )}
           {event.audio_url && (
             <audio controls data-testid="voice-playback" src={event.audio_url}>
               语音

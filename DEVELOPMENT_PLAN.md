@@ -1068,8 +1068,9 @@
 - **输出**：线程列表 + 选中态切换；事件渲染正文；三类事件与 system 事件（共享留痕、总结）视觉区分；语音 `media_refs` 回放；可见事件调 `markRead`；加载/错误态（替换现有 `.catch(() => undefined)` 静默吞错）。
 - **涉及目录**：`apps/console/app/(work)/comm/`
 - **验收标准**：可见域渲染测试（helper 相关事件对 owner 可见性正确）；共享留痕 system 事件出现在时间线（G5 前端落点）；无统计组件断言（G1）。
+- **待确认（2026-08-23）**：语音回放的前端落点已完成（Timeline 按 `audio_url` 渲染 `<audio>`，`media_refs` 透传），但媒体**对象**链路后端未通：`worker/deliver/deliver.py` 恒写 `media_refs=[]`（语音上传→ASR→transcript 链路存在，但媒体本体引用与下载端点缺失），且 `apps/api` 无媒体读取端点。若上线需语音回放，需新增后端任务补 `media_asset` 写入与 `GET /media/{id}/url` 端点；若语音回放非上线必需，可关闭。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (待 commit)
 
 ---
 

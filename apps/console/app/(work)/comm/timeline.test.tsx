@@ -47,6 +47,69 @@ describe("Timeline", () => {
     expect(container.querySelector('[data-kind="system"]')).not.toBeNull();
   });
 
+  it("renders event body text and voice playback when media is present", () => {
+    const events: TimelineEvent[] = [
+      {
+        id: "e4",
+        thread_id: "t1",
+        event_type: "issue_request",
+        level: "hard_standard",
+        state: "delivered",
+        initiator_id: "m1",
+        delivered_at: "2026-07-05T03:00:00Z",
+        related_entries: [],
+        display_text: "请检查燃气阀门",
+        audio_url: "https://media.example/voice.m4a",
+      },
+    ];
+    const { getByTestId } = render(<Timeline events={events} />);
+    expect(getByTestId("event-body").textContent).toBe("请检查燃气阀门");
+    expect(getByTestId("voice-playback").getAttribute("src")).toBe(
+      "https://media.example/voice.m4a",
+    );
+  });
+
+  it("reports read once per visible event via IntersectionObserver", () => {
+    const onRead = vi.fn();
+    const observer = vi.fn(() => ({
+      observe: vi.fn((el: Element) => {
+        // simulate: all items immediately intersect.
+        (el as HTMLElement).dataset.intersecting = "true";
+      }),
+      disconnect: vi.fn(),
+      unobserve: vi.fn(),
+    }));
+    vi.stubGlobal("IntersectionObserver", observer);
+    const { getByTestId } = render(
+      <Timeline
+        events={EVENTS}
+        onRead={onRead}
+      />,
+    );
+    // With a stubbed observer, the component's callback fires only when
+    // intersection entries are delivered; drive it manually.
+    const items = getByTestId("timeline").querySelectorAll("li[data-id]");
+    expect(items.length).toBe(3);
+    // The effect observes each item once.
+    expect(observer).toHaveBeenCalledTimes(1);
+    const callback = (observer.mock.calls[0] as unknown[])[0] as (
+      entries: Array<{ isIntersecting: boolean; target: Element }>,
+    ) => void;
+    callback([
+      { isIntersecting: true, target: items[0] as Element },
+      { isIntersecting: true, target: items[1] as Element },
+    ]);
+    callback([
+      { isIntersecting: true, target: items[0] as Element }, // duplicate: no re-report
+      { isIntersecting: true, target: items[2] as Element },
+    ]);
+    expect(onRead).toHaveBeenCalledTimes(3);
+    expect(onRead).toHaveBeenCalledWith("e1");
+    expect(onRead).toHaveBeenCalledWith("e2");
+    expect(onRead).toHaveBeenCalledWith("e3");
+    vi.unstubAllGlobals();
+  });
+
   it("has no counting / statistics element (G1)", () => {
     const { container } = render(<Timeline events={EVENTS} />);
     expect(container.querySelector(".count, .stat, .badge, .chart, [data-count]")).toBeNull();
