@@ -120,3 +120,48 @@ def test_g1_console_has_no_charting_library() -> None:
     # the console package declares no charting dependency either.
     pkg = (CONSOLE_DIR / "package.json").read_text(encoding="utf-8")
     assert not banned.search(pkg)
+
+
+def test_g1_workbench_and_inbox_render_no_count_elements() -> None:
+    """E10-T15 governance increment: the employer workbench timeline and the
+    employee PWA inbox must not render any counting element (no unread badge,
+    no stat, no count). Scan the source rather than the DOM so a regression
+    fails before a browser is even involved."""
+    # attribute/data-testid based counters
+    attr_banned = re.compile(r'data-unread|aria-label\s*=\s*"[^"]*(count|unread)', re.IGNORECASE)
+    # class-name based stat / badge / counter surface (e.g. "stat-*", "badge-*")
+    class_banned = re.compile(r"\b(badge|stat|counter|count)-\w", re.IGNORECASE)
+    scope_dirs = [
+        CONSOLE_DIR / "app" / "(work)" / "comm",
+        CONSOLE_DIR / "app" / "(helper)" / "inbox",
+    ]
+    offenders: list[str] = []
+    for directory in scope_dirs:
+        for path in directory.glob("*.tsx"):
+            if path.name.endswith(".test.tsx"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            if attr_banned.search(text) or class_banned.search(text):
+                offenders.append(str(path.relative_to(CONSOLE_DIR)))
+    assert offenders == []
+
+
+def test_web_api_responses_never_include_last_seen_at() -> None:
+    """E10-T15 governance increment: last_seen_at must not appear in any Web
+    API response model. The comm API and /me self-view surfaces are declared
+    with pydantic response_model classes — assert no response-model body
+    declares the field (docstring/comment notes that the field is deliberately
+    absent are compliant and ignored)."""
+    banned = re.compile(r"\blast_seen_at\b")
+    comm_dir = REPO_ROOT / "apps" / "api" / "api" / "routers" / "comm"
+    offenders: list[str] = []
+    for path in comm_dir.glob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        # Only inspect pydantic response models: lines between a class
+        # declaration inheriting BaseModel and the next top-level statement.
+        for block in re.findall(
+            r"^class (\w+)\(.*BaseModel.*?\):(?P<body>(?:\n    .*)+)", source, re.MULTILINE
+        ):
+            if banned.search(block[1]):
+                offenders.append(f"{path.name}::{block[0]}")
+    assert offenders == []

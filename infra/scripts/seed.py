@@ -136,7 +136,7 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
                             space_id=space_id,
                             role=MemberRole.OWNER.value,
                             preferred_language=owner_language,
-                            wa_id=args.owner_wa_id or None,   # None = Google-only account
+                            wa_id=args.owner_wa_id or None,  # None = Google-only account
                             status=MemberStatus.INVITED.value,
                         ),
                         dict(
@@ -163,10 +163,24 @@ async def seed(args: argparse.Namespace) -> dict[str, uuid.UUID]:
             # Channel preferences depend on whether WA ids were provided.
             # With WA: whatsapp=primary (V1.0 default routing)
             # Without WA: web=primary, whatsapp=off (web-only mode)
-            owner_wa_pref = ChannelPreference.PRIMARY.value if args.owner_wa_id else ChannelPreference.OFF.value
-            owner_web_pref = ChannelPreference.SECONDARY.value if args.owner_wa_id else ChannelPreference.PRIMARY.value
-            helper_wa_pref = ChannelPreference.PRIMARY.value if args.helper_wa_id else ChannelPreference.OFF.value
-            helper_web_pref = ChannelPreference.OFF.value if args.helper_wa_id else ChannelPreference.PRIMARY.value
+            owner_wa_pref = (
+                ChannelPreference.PRIMARY.value if args.owner_wa_id else ChannelPreference.OFF.value
+            )
+            owner_web_pref = (
+                ChannelPreference.SECONDARY.value
+                if args.owner_wa_id
+                else ChannelPreference.PRIMARY.value
+            )
+            helper_wa_pref = (
+                ChannelPreference.PRIMARY.value
+                if args.helper_wa_id
+                else ChannelPreference.OFF.value
+            )
+            helper_web_pref = (
+                ChannelPreference.OFF.value
+                if args.helper_wa_id
+                else ChannelPreference.PRIMARY.value
+            )
 
             await conn.execute(
                 member_channel.insert().values(

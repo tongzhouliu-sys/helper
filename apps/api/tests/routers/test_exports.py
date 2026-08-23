@@ -70,9 +70,7 @@ def test_export_state_ready_reflects_worker_pack(
             }
         ),
     )
-    body = client.get(
-        f"/export/helper/{seeded_helper['helper_id']}", headers=auth_headers
-    ).json()
+    body = client.get(f"/export/helper/{seeded_helper['helper_id']}", headers=auth_headers).json()
     assert body["status"] == "ready"
     assert body["pdf_ref"] == "/tmp/household-exports/exports/helper/x.pdf"
     assert body["exported_at"] == "2026-07-05T00:00:00Z"
@@ -110,9 +108,7 @@ def test_export_download_serves_pdf(
             }
         ),
     )
-    resp = client.get(
-        f"/export/helper/{seeded_helper['helper_id']}/download", headers=auth_headers
-    )
+    resp = client.get(f"/export/helper/{seeded_helper['helper_id']}/download", headers=auth_headers)
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content == b"%PDF-1.4 helper pack"

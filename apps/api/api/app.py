@@ -15,8 +15,6 @@ from api.logging import configure_logging
 from api.middleware import TraceIdMiddleware
 from api.realtime.router import router as realtime_router
 from api.routers.audit import router as audit_router
-from api.routers.google_auth import router as google_auth_router
-from api.routers.wa_binding import router as wa_binding_router
 from api.routers.auth import router as auth_router
 from api.routers.comm.drafts import router as comm_drafts_router
 from api.routers.comm.me import router as comm_me_router
@@ -27,11 +25,13 @@ from api.routers.episodes import router as episodes_router
 from api.routers.exports import router as exports_router
 from api.routers.fkb import router as fkb_router
 from api.routers.fkb_import import router as fkb_import_router
+from api.routers.google_auth import router as google_auth_router
 from api.routers.members import router as members_router
 from api.routers.onboarding import router as onboarding_router
 from api.routers.shares import router as shares_router
 from api.routers.space import router as space_router
 from api.routers.summaries import router as summaries_router
+from api.routers.wa_binding import router as wa_binding_router
 from api.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)

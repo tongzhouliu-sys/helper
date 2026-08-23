@@ -20,10 +20,11 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from api.repositories.tables import household_space, member
@@ -54,7 +55,7 @@ _GOOGLE_DEFAULT_CHANNELS = [
 
 @dataclass(frozen=True)
 class GoogleUserInfo:
-    sub: str        # stable Google user ID
+    sub: str  # stable Google user ID
     email: str
     name: str | None
 
@@ -62,6 +63,7 @@ class GoogleUserInfo:
 # ---------------------------------------------------------------------------
 # State / CSRF helpers
 # ---------------------------------------------------------------------------
+
 
 def _get_serializer(secret_key: str) -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(secret_key, salt=_STATE_SALT)
@@ -105,6 +107,7 @@ def build_google_auth_url(
 # ---------------------------------------------------------------------------
 # Token exchange + user-info fetch
 # ---------------------------------------------------------------------------
+
 
 async def exchange_google_code(
     code: str,
@@ -150,10 +153,11 @@ async def exchange_google_code(
 # Member provisioning
 # ---------------------------------------------------------------------------
 
+
 async def find_or_create_member_by_google_sub(
     engine: AsyncEngine,
     google_user: GoogleUserInfo,
-) -> dict:
+) -> dict[str, Any]:
     """Return (or create) the member record for this Google identity.
 
     If no member with this google_sub exists, automatically provisions:
@@ -169,14 +173,18 @@ async def find_or_create_member_by_google_sub(
     async with engine.begin() as conn:
         # Try to find existing member by google_sub
         existing = (
-            await conn.execute(
-                text(
-                    "SELECT id, space_id, role, preferred_language, wa_id, google_sub, status "
-                    "FROM member WHERE google_sub = :sub"
-                ),
-                {"sub": google_user.sub},
+            (
+                await conn.execute(
+                    text(
+                        "SELECT id, space_id, role, preferred_language, wa_id, google_sub, status "
+                        "FROM member WHERE google_sub = :sub"
+                    ),
+                    {"sub": google_user.sub},
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
 
         if existing is not None:
             logger.info(
@@ -207,7 +215,7 @@ async def find_or_create_member_by_google_sub(
                 space_id=space_id,
                 role="owner",
                 preferred_language=_DEFAULT_LANGUAGE,
-                wa_id=None,          # no WhatsApp until the user binds one
+                wa_id=None,  # no WhatsApp until the user binds one
                 google_sub=google_user.sub,
                 status="active",
                 created_at=now,
@@ -219,7 +227,8 @@ async def find_or_create_member_by_google_sub(
         for ch in _GOOGLE_DEFAULT_CHANNELS:
             await conn.execute(
                 text(
-                    "INSERT INTO member_channel (id, member_id, channel, preference, created_at, updated_at) "
+                    "INSERT INTO member_channel "
+                    "(id, member_id, channel, preference, created_at, updated_at) "
                     "VALUES (:id, :member_id, :channel, :preference, :now, :now)"
                 ),
                 {

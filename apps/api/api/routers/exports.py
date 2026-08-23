@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from api.auth.dependencies import get_current_member
 from api.auth.session import SessionData
@@ -46,7 +47,7 @@ class ExportState(BaseModel):
     exported_at: datetime | None = None
 
 
-async def _find_helper(conn, member_id: UUID, space_id: UUID) -> None:
+async def _find_helper(conn: AsyncConnection, member_id: UUID, space_id: UUID) -> None:
     """Raise 404 unless member_id names a helper inside the session's space."""
     row = (
         await conn.execute(

@@ -57,7 +57,7 @@ async def startup(ctx: dict[str, Any]) -> None:
             "running in web-only mode, WhatsApp outbound disabled"
         )
 
-    outbound = OutboundClient(wa_client)  # type: ignore[arg-type]
+    outbound = OutboundClient(wa_client)
     redis_draft = Redis.from_url(settings.redis_draft_url)
 
     ctx["db_engine"] = engine
@@ -67,7 +67,7 @@ async def startup(ctx: dict[str, Any]) -> None:
         cost_recorder=CostRecorder(ctx["redis"]),
     )
     ctx["prompt_loader"] = PromptLoader()
-    ctx["wa_client"] = wa_client   # may be None in web-only mode
+    ctx["wa_client"] = wa_client  # may be None in web-only mode
     ctx["template_registry"] = load_template_registry()
     ctx["storage"] = LocalStorage(Path(settings.export_dir))
 

@@ -224,3 +224,51 @@ test("timeline shows per-thread content, system share notice, and reports read",
   await expect.poll(() => read.has("e3")).toBe(true);
 });
 
+test("Web read marks events read, cancelling the WhatsApp unread escalation", async ({
+  page,
+}) => {
+  // A single delivered event in one thread: reading it on Web is what
+  // cancels the WhatsApp unread escalation (V1.1 §2.2) server-side.
+  const threads = [
+    {
+      thread_id: "t-1",
+      last_event_id: "e1",
+      last_event_type: "issue_request",
+      last_event_at: "2026-07-05T01:00:00Z",
+      state: "delivered",
+      last_event_preview: "厨房台面要擦",
+    },
+  ];
+  await page.route("**/comm/threads", (route) => route.fulfill({ json: threads }));
+  await page.route("**/comm/threads/t-1/events", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "e1",
+          thread_id: "t-1",
+          event_type: "issue_request",
+          level: "hard_standard",
+          state: "delivered",
+          initiator_id: "m1",
+          delivered_at: "2026-07-05T01:00:00Z",
+          related_entries: [],
+          display_text: "厨房台面要擦",
+          display_lang: "zh",
+          media_refs: [],
+        },
+      ],
+    }),
+  );
+  const read = new Set<string>();
+  await page.route("**/comm/events/*/read", async (route) => {
+    const m = /\/comm\/events\/([^/]+)\/read/.exec(route.request().url());
+    if (m) read.add(m[1]);
+    await route.fulfill({ json: { status: "read" } });
+  });
+
+  await page.goto("/comm");
+  await expect(page.getByTestId("event-body").filter({ hasText: "厨房台面要擦" })).toBeVisible();
+  // the delivered event enters the viewport and is reported read.
+  await expect.poll(() => read.has("e1")).toBe(true);
+});
+

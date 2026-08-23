@@ -14,27 +14,50 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-import fakeredis
-import psycopg
-import pytest
-import pytest_asyncio
-from alembic import command
-from alembic.config import Config
-from prompts import PromptLoader
-from schemas.drafts import InboundMessageType, WebhookEnvelope
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
-from worker.conversation_jobs import deliver
-from worker.handlers.conversation import ConversationDeps
-from worker.handlers.dispatch import make_dispatch_handler
-from worker.llm.client import ChatResult
-from worker.main import WorkerSettings
-from worker.outbound import OutboundClient
-from worker.settings import Settings
-from worker.speech.provider import AsrResult
-from worker.speech.transcript_store import PendingTranscriptStore
-from worker.state.drafts import DraftStore
-from worker.state.session import SessionState, SessionStateMachine
+# worker.main resolves Settings at import time (WorkerSettings.redis_settings),
+# so a bare collection fails when the LLM-gateway env vars are absent. Inject
+# test defaults before importing the module (CI provides only DB/Redis vars).
+for _key in (
+    "DATABASE_URL",
+    "REDIS_MAIN_URL",
+    "REDIS_DRAFT_URL",
+    "CONFIRMATION_TOKEN_SECRET",
+    "LITELLM_API_BASE",
+    "LITELLM_MASTER_KEY",
+):
+    os.environ.setdefault(
+        _key,
+        {
+            "DATABASE_URL": "postgresql+psycopg://u:p@localhost/db",
+            "REDIS_MAIN_URL": "redis://localhost:6379/0",
+            "REDIS_DRAFT_URL": "redis://localhost:6380/0",
+            "CONFIRMATION_TOKEN_SECRET": "test-confirmation-token-secret",
+            "LITELLM_API_BASE": "http://localhost:4000",
+            "LITELLM_MASTER_KEY": "sk-test-master-key",
+        }[_key],
+    )
+
+import fakeredis  # noqa: E402
+import psycopg  # noqa: E402
+import pytest  # noqa: E402
+import pytest_asyncio  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from prompts import PromptLoader  # noqa: E402
+from schemas.drafts import InboundMessageType, WebhookEnvelope  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine  # noqa: E402
+from worker.conversation_jobs import deliver  # noqa: E402
+from worker.handlers.conversation import ConversationDeps  # noqa: E402
+from worker.handlers.dispatch import make_dispatch_handler  # noqa: E402
+from worker.llm.client import ChatResult  # noqa: E402
+from worker.main import WorkerSettings  # noqa: E402
+from worker.outbound import OutboundClient  # noqa: E402
+from worker.settings import Settings  # noqa: E402
+from worker.speech.provider import AsrResult  # noqa: E402
+from worker.speech.transcript_store import PendingTranscriptStore  # noqa: E402
+from worker.state.drafts import DraftStore  # noqa: E402
+from worker.state.session import SessionState, SessionStateMachine  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 ALEMBIC_INI = REPO_ROOT / "infra" / "alembic" / "alembic.ini"

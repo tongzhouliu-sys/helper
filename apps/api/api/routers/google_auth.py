@@ -13,6 +13,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
+from api.auth.cookies import set_session_cookies
+from api.auth.csrf import generate_csrf_token
 from api.auth.google import (
     GoogleUserInfo,
     build_google_auth_url,
@@ -22,8 +24,6 @@ from api.auth.google import (
     verify_google_state,
 )
 from api.auth.web_session import create_web_session
-from api.auth.csrf import generate_csrf_token
-from api.auth.cookies import set_session_cookies
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +132,7 @@ async def google_callback(
 
     # ── Create web session ─────────────────────────────────────────────────
     from uuid import UUID  # local import to keep module-level deps minimal
+
     tokens = await create_web_session(
         request.app.state.redis_main,
         request.app.state.db_engine,

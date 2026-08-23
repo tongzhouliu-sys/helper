@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import ANY
 
+from api.auth.magic_link import issue_magic_link
 from api.state.drafts import DraftStore
 from api.state.session import SessionStateMachine
 from fastapi.testclient import TestClient
@@ -86,6 +87,12 @@ def _login(client: TestClient, wa_id: str) -> None:
     redis = client.app.state.redis_main  # type: ignore[attr-defined]
     code = client.portal.call(redis.get, f"console_otp:{wa_id}").decode()
     assert client.post("/auth/verify", json={"wa_id": wa_id, "code": code}).status_code == 200
+
+
+def _login_helper(client: TestClient, wa_id: str) -> None:
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    token = client.portal.call(issue_magic_link, redis, wa_id)
+    assert client.post("/auth/magic-link/consume", json={"token": token}).status_code == 200
 
 
 def _csrf(client: TestClient) -> dict[str, str]:
@@ -190,3 +197,101 @@ def test_task_response_is_idempotent_across_channels(
         headers=_csrf(web_client),
     )
     assert second.json()["status"] == "already_completed"
+
+
+def test_cross_member_event_body_read_is_blocked(
+    web_client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    """E10-T15 acceptance: an unauthorized event-body read is blocked. Helper
+    A holds a session, yet asks for the *body* of an event on helper B's
+    thread (a thread the visibility predicate hides): the endpoint returns an
+    empty list, never helper B's message body."""
+    space_id = seeded_owner["space_id"]
+    helper_a, helper_b = uuid.uuid4(), uuid.uuid4()
+    episode_a, episode_b = uuid.uuid4(), uuid.uuid4()
+    _thread_a, thread_b = uuid.uuid4(), uuid.uuid4()
+    event_b = uuid.uuid4()
+    content_b = uuid.uuid4()
+    helper_b_wa = f"wa-helper-b-{helper_b}"
+
+    async def _seed() -> None:
+        async with web_client.app.state.db_engine.begin() as conn:  # type: ignore[attr-defined]
+            await conn.execute(
+                text(
+                    "INSERT INTO member (id, space_id, role, preferred_language, wa_id, status) "
+                    "VALUES (:a, :space, 'helper', 'en', :wa_a, 'active'), "
+                    "(:b, :space, 'helper', 'en', :wa_b, 'active')"
+                ),
+                {
+                    "a": helper_a,
+                    "space": space_id,
+                    "wa_a": f"wa-helper-a-{helper_a}",
+                    "b": helper_b,
+                    "wa_b": helper_b_wa,
+                },
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO employment_episode (id, space_id, helper_member_id, start_date, "
+                    "status) VALUES (:a, :space, :ha, '2026-01-01', 'active'), "
+                    "(:b, :space, :hb, '2026-01-01', 'active')"
+                ),
+                {
+                    "a": episode_a,
+                    "space": space_id,
+                    "ha": helper_a,
+                    "b": episode_b,
+                    "hb": helper_b,
+                },
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO communication_event (id, space_id, episode_id, thread_id, "
+                    "event_type, initiator_id, visibility, level, related_entries, state, "
+                    "delivered_at) VALUES (:id, :space, :ep, :tid, 'issue_request', :owner, "
+                    "'both', 'safety_redline', ARRAY[]::uuid[], 'delivered', now())"
+                ),
+                {
+                    "id": event_b,
+                    "space": space_id,
+                    "ep": episode_b,
+                    "tid": thread_b,
+                    "owner": seeded_owner["owner_id"],
+                },
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO event_content (id, event_id, space_id, source_lang, source_text, "
+                    " translations, media_refs, reused_frozen, created_at) VALUES "
+                    "(:id, :event, :space, 'zh', :source, CAST(:translations AS jsonb), "
+                    " ARRAY[]::uuid[], false, now())"
+                ),
+                {
+                    "id": content_b,
+                    "event": event_b,
+                    "space": space_id,
+                    "source": "宝宝哭闹时先查看",
+                    "translations": (
+                        '{"en": "Check on the baby first", '
+                        '"back_translation": "宝宝哭闹时先查看（回译）"}'
+                    ),
+                },
+            )
+
+    web_client.portal.call(_seed)
+
+    # Helper B owns the episode: their own thread list shows the thread.
+    _login_helper(web_client, helper_b_wa)
+    threads_b = web_client.get("/comm/threads").json()
+    assert {t["thread_id"] for t in threads_b} == {str(thread_b)}
+    assert web_client.get(f"/comm/threads/{thread_b}/events").json() != []
+
+    # Helper A holds a session too, yet helper B's thread and event body stay
+    # hidden: the thread never appears and the body read is blocked (empty
+    # list, never a 404 or the raw body).
+    helper_a_wa = f"wa-helper-a-{helper_a}"
+    _login_helper(web_client, helper_a_wa)
+    threads_a = web_client.get("/comm/threads").json()
+    assert {t["thread_id"] for t in threads_a} == set()
+    body = web_client.get(f"/comm/threads/{thread_b}/events").json()
+    assert body == []

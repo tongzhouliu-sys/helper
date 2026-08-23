@@ -38,9 +38,7 @@ async def find_member_by_google_sub(engine: AsyncEngine, google_sub: str) -> Row
     """Find a member by their stable Google OAuth subject identifier (google_sub)."""
     async with engine.connect() as conn:
         result = await conn.execute(
-            text(
-                "SELECT * FROM member WHERE google_sub = :sub"
-            ),
+            text("SELECT * FROM member WHERE google_sub = :sub"),
             {"sub": google_sub},
         )
         return result.mappings().first()

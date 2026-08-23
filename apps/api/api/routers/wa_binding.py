@@ -21,7 +21,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import select, text, update
+from sqlalchemy import text, update
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from api.auth.dependencies import get_current_web_member
 from api.auth.otp import issue_otp, verify_otp
@@ -56,18 +57,17 @@ class WaBindingResponse(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _wa_bind_rate_key(member_id: str) -> str:
     return f"wa_bind_rate:{member_id}"
 
 
-async def _check_wa_id_available(engine, wa_id: str, exclude_member_id: UUID) -> bool:
+async def _check_wa_id_available(engine: AsyncEngine, wa_id: str, exclude_member_id: UUID) -> bool:
     """Return True if the wa_id is not claimed by any other member."""
     async with engine.connect() as conn:
         row = (
             await conn.execute(
-                text(
-                    "SELECT id FROM member WHERE wa_id = :wa_id AND id != :exclude"
-                ),
+                text("SELECT id FROM member WHERE wa_id = :wa_id AND id != :exclude"),
                 {"wa_id": wa_id, "exclude": str(exclude_member_id)},
             )
         ).first()
@@ -77,6 +77,7 @@ async def _check_wa_id_available(engine, wa_id: str, exclude_member_id: UUID) ->
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
+
 
 @router.post("/request", response_model=WaBindingResponse)
 async def request_wa_binding(
@@ -92,9 +93,7 @@ async def request_wa_binding(
     member_id = session["member_id"]
 
     # Rate limit per member
-    ok = await within_rate_limit(
-        request.app.state.redis_main, _wa_bind_rate_key(member_id)
-    )
+    ok = await within_rate_limit(request.app.state.redis_main, _wa_bind_rate_key(member_id))
     if not ok:
         raise HTTPException(status_code=429, detail="too many binding attempts, try again later")
 
@@ -111,9 +110,7 @@ async def request_wa_binding(
     # Issue an OTP — reuse the standard OTP store keyed by wa_id.
     # The worker's send_otp_code job will deliver it over WhatsApp.
     code = await issue_otp(request.app.state.redis_main, payload.wa_id)
-    await request.app.state.arq_pool.enqueue_job(
-        SEND_OTP_JOB_NAME, wa_id=payload.wa_id, code=code
-    )
+    await request.app.state.arq_pool.enqueue_job(SEND_OTP_JOB_NAME, wa_id=payload.wa_id, code=code)
     logger.info("wa_binding: OTP issued for member_id=%s wa_id=%s", member_id, payload.wa_id)
 
     return WaBindingResponse(status="otp_sent")
@@ -164,7 +161,8 @@ async def confirm_wa_binding(
         await conn.execute(
             text(
                 """
-                INSERT INTO member_channel (id, member_id, channel, preference, created_at, updated_at)
+                INSERT INTO member_channel
+                (id, member_id, channel, preference, created_at, updated_at)
                 VALUES (:id, :member_id, 'whatsapp', 'secondary', :now, :now)
                 ON CONFLICT (member_id, channel)
                 DO UPDATE SET preference = 'secondary', updated_at = :now

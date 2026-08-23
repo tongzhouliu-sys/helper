@@ -185,6 +185,4 @@ async def my_export_download(
         raise HTTPException(status_code=404, detail="no export PDF yet")
     if not Path(pdf_ref).is_file():
         raise HTTPException(status_code=404, detail="export pack not found on storage")
-    return FileResponse(
-        pdf_ref, media_type="application/pdf", filename="my-records-export.pdf"
-    )
+    return FileResponse(pdf_ref, media_type="application/pdf", filename="my-records-export.pdf")
