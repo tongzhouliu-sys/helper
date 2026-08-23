@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 import { TtsButton } from "./tts-button";
+
+import styles from "./inbox-list.module.css";
 
 /** Employee inbox list (V1.1 §6.3): timeline in the helper's own language,
  * each item with TTS playback; safety-redline content carries a back-
@@ -25,6 +28,7 @@ export function InboxList({
   items: InboxItem[];
   onRead?: (id: string) => void;
 }) {
+  const t = useTranslations("helper.inboxSection");
   const listRef = useRef<HTMLUListElement>(null);
   const readIds = useRef<Set<string>>(new Set());
 
@@ -49,23 +53,19 @@ export function InboxList({
     return () => observer.disconnect();
   }, [items, onRead]);
 
-  if (items.length === 0) return <p>暂无消息</p>;
+  if (items.length === 0) return <p>{t("empty")}</p>;
   return (
-    <ul data-testid="inbox" ref={listRef} style={{ listStyle: "none", padding: 0 }}>
+    <ul data-testid="inbox" ref={listRef} className={styles.list}>
       {items.map((item) => (
-        <li
-          key={item.id}
-          data-id={item.id}
-          style={{ padding: "10px 0", borderBottom: "1px solid #f0f0f0" }}
-        >
-          <p>{item.text}</p>
+        <li key={item.id} data-id={item.id} className={styles.item}>
+          <p className={styles.body}>{item.text}</p>
           {item.level === "safety_redline" && item.back_translation && (
             <p
               className="redline-backtranslation"
               data-testid="redline-marker"
-              style={{ color: "#b91c1c" }}
+              role="note"
             >
-              ⚠ 红线回译：{item.back_translation}
+              {t("redline", { text: item.back_translation })}
             </p>
           )}
           <TtsButton text={item.text} lang={item.lang} />

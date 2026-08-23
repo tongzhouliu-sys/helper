@@ -1,8 +1,13 @@
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { renderWithI18n } from "@/lib/test/render-with-i18n";
 import type { CommApi, CurrentDraft, EntryDetail } from "@/lib/comm/api";
 import { DraftReviewPanel } from "./draft-review";
+
+function renderPage(ui: React.ReactElement) {
+  return renderWithI18n(ui);
+}
 
 const DRAFT: CurrentDraft = {
   draft_id: "d-1",
@@ -34,7 +39,7 @@ function stubApi(): CommApi {
 
 describe("DraftReviewPanel", () => {
   it("renders source/target compare and chip data consistent with the API", () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = renderPage(
       <DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={stubApi()} />,
     );
     expect(getByTestId("source-text").textContent).toBe("厨房台面要擦");
@@ -47,7 +52,7 @@ describe("DraftReviewPanel", () => {
 
   it("send → confirm", async () => {
     const api = stubApi();
-    const { getByText } = render(<DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={api} />);
+    const { getByText } = renderPage(<DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={api} />);
     fireEvent.click(getByText("发送"));
     await waitFor(() =>
       expect(api.confirmDraft).toHaveBeenCalledWith("d-1", {
@@ -59,7 +64,7 @@ describe("DraftReviewPanel", () => {
 
   it("modify → PATCH with the supplementary input", async () => {
     const api = stubApi();
-    const { getByText, getByLabelText } = render(
+    const { getByText, getByLabelText } = renderPage(
       <DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={api} />,
     );
     fireEvent.change(getByLabelText("修改补充"), { target: { value: "再具体一点" } });
@@ -69,13 +74,13 @@ describe("DraftReviewPanel", () => {
 
   it("cancel → DELETE (no trace)", async () => {
     const api = stubApi();
-    const { getByText } = render(<DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={api} />);
+    const { getByText } = renderPage(<DraftReviewPanel draft={DRAFT} entries={ENTRIES} api={api} />);
     fireEvent.click(getByText("取消"));
     await waitFor(() => expect(api.deleteDraft).toHaveBeenCalledWith("d-1"));
   });
 
   it("does not render an empty chips shell when there are no referenced entries", () => {
-    const { queryByTestId } = render(
+    const { queryByTestId } = renderPage(
       <DraftReviewPanel draft={{ ...DRAFT, referenced_entries: [] }} entries={[]} api={stubApi()} />,
     );
     expect(queryByTestId("entry-chips")).toBeNull();

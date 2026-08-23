@@ -4,19 +4,30 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-/** Employer workbench shell (V1.1 §6.2, E8-T01). Blocks filled in E8-T02–T04. */
+import styles from "./layout.module.css";
+
+/** Employer workbench shell (V1.1 §6.2, E8-T01): token-driven sidebar nav
+ * with compose + summaries, and an admin entry. */
 export default function WorkLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("workbench");
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      <nav style={{ width: 200, padding: 16, borderRight: "1px solid #eee" }}>
-        <strong>{t("title")}</strong>
-        <ul style={{ listStyle: "none", padding: 0, marginTop: 12, lineHeight: 2 }}>
-          <li><Link href="/comm">{t("compose")}</Link></li>
-          <li><Link href="/audit">↩ 管理</Link></li>
+    <div className={styles.shell}>
+      <nav className={styles.nav}>
+        <p className={styles.brand}>{t("title")}</p>
+        <ul className={styles.list}>
+          <li>
+            <Link href="/comm" className={styles.link}>
+              {t("compose")}
+            </Link>
+          </li>
+          <li>
+            <Link href="/audit" className={styles.link}>
+              {t("adminLink")}
+            </Link>
+          </li>
         </ul>
       </nav>
-      <main style={{ flex: 1, padding: 24 }}>{children}</main>
+      <main className={styles.main}>{children}</main>
     </div>
   );
 }

@@ -12,10 +12,12 @@ import {
   type ThreadSummary,
 } from "@/lib/comm/api";
 import { useRealtime } from "@/lib/realtime/use-realtime";
+import { Button } from "@/app/components/ui/button";
 import { ComposePanel } from "./compose";
 import { DraftReviewPanel } from "./draft-review";
 import { Timeline, type TimelineEvent } from "./timeline";
 import { TodoPanel, type Proposal, type QuestionTodo } from "./todo";
+import pageStyles from "./page.module.css";
 
 /** Workbench home (E8-T02/T03/T04): compose entry, draft review, timeline,
  * to-do, and a summaries link. Wired to SSE so drafts/events refresh live. */
@@ -168,9 +170,9 @@ export default function CommWorkbenchPage() {
   });
 
   return (
-    <div style={{ display: "grid", gap: 24 }}>
+    <div className={pageStyles.page}>
       <section>
-        <h1>{t("compose")}</h1>
+        <h1 className={pageStyles.title}>{t("composeSection")}</h1>
         <ComposePanel transcript={transcript} />
         {draft && (
           <DraftReviewPanel
@@ -186,9 +188,13 @@ export default function CommWorkbenchPage() {
       </section>
 
       <section>
-        <h2>{t("timeline")}</h2>
+        <h2 className={pageStyles.title}>{t("timelineSection")}</h2>
         {threads.length > 1 && (
-          <nav aria-label="线程列表" data-testid="thread-list" style={{ display: "flex", gap: 8 }}>
+          <nav
+            aria-label={t("threadListAria")}
+            data-testid="thread-list"
+            className={pageStyles.threadNav}
+          >
             {threads.map((thread) => (
               <button
                 key={thread.thread_id}
@@ -196,18 +202,19 @@ export default function CommWorkbenchPage() {
                 data-testid={`thread-${thread.thread_id}`}
                 aria-pressed={thread.thread_id === activeThreadId}
                 onClick={() => selectThread(thread.thread_id)}
-                style={{
-                  fontWeight: thread.thread_id === activeThreadId ? 700 : 400,
-                  borderBottom: thread.thread_id === activeThreadId ? "2px solid #3b82f6" : "none",
-                }}
+                className={thread.thread_id === activeThreadId ? pageStyles.threadActive : pageStyles.threadButton}
               >
                 {thread.last_event_preview?.slice(0, 24) ?? thread.last_event_type}
               </button>
             ))}
           </nav>
         )}
-        {timelineStatus === "loading" && <p data-testid="timeline-loading">加载中…</p>}
-        {timelineStatus === "error" && <p data-testid="timeline-error">时间线加载失败，请稍后重试。</p>}
+        {timelineStatus === "loading" && (
+          <p data-testid="timeline-loading">{t("loading")}</p>
+        )}
+        {timelineStatus === "error" && (
+          <p data-testid="timeline-error">{t("timelineError")}</p>
+        )}
         {timelineStatus === "ready" && (
           <Timeline
             events={events}
@@ -217,18 +224,19 @@ export default function CommWorkbenchPage() {
           />
         )}
         {activeThreadId && threads.length > 1 && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             data-testid="mark-thread-read"
             onClick={() => markThreadRead(activeThreadId!)}
           >
-            标记该线程已读
-          </button>
+            {t("markThreadRead")}
+          </Button>
         )}
       </section>
 
       <section>
-        <h2>{t("todo")}</h2>
+        <h2 className={pageStyles.title}>{t("todoSection")}</h2>
         <TodoPanel
           proposals={proposals}
           summaries={summaries}
@@ -242,9 +250,9 @@ export default function CommWorkbenchPage() {
       </section>
 
       <section>
-        <h2>{t("summaries")}</h2>
+        <h2 className={pageStyles.title}>{t("summariesSection")}</h2>
         {/* summary reading / confirm / PDF reuse the existing admin surface. */}
-        <Link href="/summaries">周期总结</Link>
+        <Link href="/summaries">{t("summariesLink")}</Link>
       </section>
     </div>
   );

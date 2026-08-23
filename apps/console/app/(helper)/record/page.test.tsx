@@ -1,8 +1,9 @@
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentDraft } from "@/lib/comm/api";
 import { commApi } from "@/lib/comm/api";
+import { renderWithI18n } from "@/lib/test/render-with-i18n";
 import HelperRecordPage from "./page";
 
 vi.mock("@/lib/comm/api", () => ({
@@ -49,6 +50,10 @@ beforeEach(() => {
   mocked.getEntryDetails.mockResolvedValue([]);
 });
 
+function renderPage() {
+  return renderWithI18n(<HelperRecordPage />);
+}
+
 describe("HelperRecordPage", () => {
   it("mounts, resumes an in-flight draft, and loads its referenced-entry chips", async () => {
     mocked.getCurrentDraft.mockResolvedValue(DRAFT);
@@ -63,7 +68,7 @@ describe("HelperRecordPage", () => {
       },
     ]);
 
-    const { getByTestId, getByText } = render(<HelperRecordPage />);
+    const { getByTestId, getByText } = renderPage();
 
     await waitFor(() => expect(mocked.getCurrentDraft).toHaveBeenCalled());
     await waitFor(() => expect(mocked.getEntryDetails).toHaveBeenCalledWith(["entry-1"]));
@@ -79,7 +84,7 @@ describe("HelperRecordPage", () => {
     mocked.getCurrentDraft.mockResolvedValue(DRAFT);
     mocked.confirmDraft.mockResolvedValue(undefined);
 
-    const { getByText } = render(<HelperRecordPage />);
+    const { getByText } = renderPage();
     await waitFor(() => expect(mocked.getCurrentDraft).toHaveBeenCalled());
     fireEvent.click(getByText("发送"));
 
@@ -95,7 +100,7 @@ describe("HelperRecordPage", () => {
     mocked.getCurrentDraft.mockResolvedValue(DRAFT);
     mocked.deleteDraft.mockResolvedValue(undefined);
 
-    const { getByText } = render(<HelperRecordPage />);
+    const { getByText } = renderPage();
     await waitFor(() => expect(mocked.getCurrentDraft).toHaveBeenCalled());
     fireEvent.click(getByText("取消"));
 
@@ -105,7 +110,7 @@ describe("HelperRecordPage", () => {
   it("a draft.updated SSE event refetches the current draft", async () => {
     mocked.getCurrentDraft.mockResolvedValue(DRAFT);
 
-    render(<HelperRecordPage />);
+    renderPage();
     await waitFor(() => expect(mocked.getCurrentDraft).toHaveBeenCalledTimes(1));
 
     // Simulate the SSE draft.updated event.

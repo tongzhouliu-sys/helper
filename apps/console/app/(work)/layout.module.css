@@ -1,0 +1,79 @@
+/* 雇主工作台壳（V1.1 §6.2）：左侧导航 + 主内容区，全部走设计 token。 */
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.nav {
+  width: 200px;
+  padding: var(--sp-4);
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.brand {
+  font-weight: 600;
+  color: var(--foreground);
+  margin: 0 0 var(--sp-2);
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.link {
+  display: block;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+}
+
+.link:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.active {
+  background: var(--accent-muted);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.main {
+  flex: 1;
+  padding: var(--sp-6);
+  min-width: 0;
+}
+
+/* 窄屏：导航折叠为顶部横条 */
+@media (max-width: 720px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .nav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-4);
+  }
+
+  .list {
+    display: flex;
+    gap: var(--sp-2);
+    margin: 0;
+  }
+
+  .main {
+    padding: var(--sp-4);
+  }
+}

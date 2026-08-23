@@ -1,0 +1,20 @@
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.item {
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.body {
+  margin: 0 0 var(--sp-1);
+  color: var(--foreground);
+}
+
+/* 红线回译：仅在 safety_redline 且存在回译文时出现。 */
+.item :global(.redline-backtranslation) {
+  color: var(--danger);
+}

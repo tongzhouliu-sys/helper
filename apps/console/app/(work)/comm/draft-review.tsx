@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
+import { Button } from "@/app/components/ui/button";
+import { Select, Textarea } from "@/app/components/ui/form-controls";
 import type { CommApi, CurrentDraft, EntryDetail, EventType } from "@/lib/comm/api";
 
-const EVENT_KINDS: ReadonlyArray<{ value: EventType; label: string }> = [
-  { value: "issue_request", label: "问题 / 请求" },
-  { value: "recognition", label: "认可" },
-  { value: "clarification", label: "澄清" },
+export const EVENT_KINDS: ReadonlyArray<{ value: EventType; labelKey: string }> = [
+  { value: "issue_request", labelKey: "issueRequest" },
+  { value: "recognition", labelKey: "recognition" },
+  { value: "clarification", labelKey: "clarification" },
 ];
-const LEVELS = ["safety_redline", "hard_standard", "preference"] as const;
+export const LEVELS = ["safety_redline", "hard_standard", "preference"] as const;
 
 export interface DraftReviewPanelProps {
   draft: CurrentDraft;
@@ -20,6 +23,8 @@ export interface DraftReviewPanelProps {
 }
 
 export function DraftReviewPanel({ draft, entries, toneFlags = [], api, onDone }: DraftReviewPanelProps) {
+  const t = useTranslations("workbench.draftReview");
+  const te = useTranslations("workbench.eventEntry");
   const [eventType, setEventType] = useState<EventType>(
     (draft.event_type as EventType) ?? "issue_request",
   );
@@ -46,31 +51,35 @@ export function DraftReviewPanel({ draft, entries, toneFlags = [], api, onDone }
   };
 
   return (
-    <section aria-label="草稿评审">
-      <div style={{ display: "flex", gap: 16 }}>
+    <section aria-label={t("ariaSection")}>
+      <div style={compareRow}>
         <div style={{ flex: 1 }}>
-          <h3>源语言</h3>
+          <h3>{t("source")}</h3>
           <p data-testid="source-text">{draft.source_text}</p>
         </div>
         <div style={{ flex: 1 }}>
-          <h3>译文</h3>
+          <h3>{t("target")}</h3>
           <p data-testid="target-text">{draft.target_text}</p>
         </div>
       </div>
 
       {entries.length > 0 && (
-        <div data-testid="entry-chips" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div data-testid="entry-chips" style={chipRow}>
           {entries.map((entry) => (
             <span key={entry.id} className="entry-chip">
-              <button type="button" onClick={() => setOpenChip(openChip === entry.id ? null : entry.id)}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setOpenChip(openChip === entry.id ? null : entry.id)}
+              >
                 {entry.canonical_text}
-              </button>
+              </Button>
               {openChip === entry.id && (
                 <span role="dialog" className="entry-popover">
                   <strong>{entry.canonical_text}</strong>
-                  <div>原因：{entry.reason}</div>
-                  <div>对方共识：{entry.consensus_state ?? "—"}</div>
-                  <div>确认时间：{entry.confirmed_at ?? "—"}</div>
+                  <div>{t("reason")}{entry.reason}</div>
+                  <div>{t("counterConsensus")}{entry.consensus_state ?? "—"}</div>
+                  <div>{t("confirmedAt")}{entry.confirmed_at ?? "—"}</div>
                 </span>
               )}
             </span>
@@ -78,53 +87,58 @@ export function DraftReviewPanel({ draft, entries, toneFlags = [], api, onDone }
         </div>
       )}
 
-      <label>
-        事件类型
-        <select value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>
+      <label style={fieldLabel}>
+        {t("eventType")}
+        <Select value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>
           {EVENT_KINDS.map((k) => (
             <option key={k.value} value={k.value}>
-              {k.label}
+              {te(k.labelKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label>
-        级别
-        <select value={level} onChange={(e) => setLevel(e.target.value)}>
+      <label style={fieldLabel}>
+        {t("level")}
+        <Select value={level} onChange={(e) => setLevel(e.target.value)}>
           {LEVELS.map((l) => (
             <option key={l} value={l}>
               {l}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {toneFlags.length > 0 && (
         <p role="note" data-testid="tone-hint">
-          语气提示（仅提示，不拦截）：{toneFlags.join("、")}
+          {t("toneHint")}{toneFlags.join("、")}
         </p>
       )}
 
       <div>
-        <textarea
-          aria-label="修改补充"
+        <Textarea
+          aria-label={t("modifyAria")}
           value={modifyInput}
           onChange={(e) => setModifyInput(e.target.value)}
-          placeholder="补充说明后点「修改」重新生成"
+          placeholder={t("modifyPlaceholder")}
         />
       </div>
 
-      <div style={{ display: "flex", gap: 8 }}>
-        <button type="button" disabled={busy} onClick={send}>
-          发送
-        </button>
-        <button type="button" disabled={busy} onClick={modify}>
-          修改
-        </button>
-        <button type="button" disabled={busy} onClick={cancel}>
-          取消
-        </button>
+      <div style={actionRow}>
+        <Button variant="primary" type="button" disabled={busy} onClick={send}>
+          {t("send")}
+        </Button>
+        <Button variant="secondary" type="button" disabled={busy} onClick={modify}>
+          {t("modify")}
+        </Button>
+        <Button variant="danger" type="button" disabled={busy} onClick={cancel}>
+          {t("cancel")}
+        </Button>
       </div>
     </section>
   );
 }
+
+const compareRow = { display: "flex", gap: 16, flexWrap: "wrap" } as const;
+const chipRow = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" } as const;
+const fieldLabel = { display: "grid", gap: 4, margin: "8px 0" } as const;
+const actionRow = { display: "flex", gap: 8 } as const;

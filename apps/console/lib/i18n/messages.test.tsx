@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { describe, expect, it } from "vitest";
+import type { AbstractIntlMessages } from "next-intl";
 
 import en from "@/messages/en.json";
 import id from "@/messages/id.json";
@@ -47,7 +48,7 @@ describe("four-language UI messages", () => {
       const t = useTranslations("helper");
       return <span>{t("standards")}</span>;
     }
-    const rendered = (Object.entries(LOCALES) as [string, Record<string, unknown>][]).map(
+    const rendered = (Object.entries(LOCALES) as [string, AbstractIntlMessages][]).map(
       ([locale, messages]) => {
         const { container } = render(
           <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Singapore">

@@ -62,8 +62,8 @@ export default function HelperInboxPage() {
   return (
     <section>
       <h1>{t("inbox")}</h1>
-      {status === "loading" && <p role="status">加载中…</p>}
-      {status === "error" && <p role="status">加载失败，请稍后重试</p>}
+      {status === "loading" && <p role="status">{t("inboxSection.loading")}</p>}
+      {status === "error" && <p role="status">{t("inboxSection.error")}</p>}
       {status === "ready" && <InboxList items={items} onRead={onRead} />}
     </section>
   );

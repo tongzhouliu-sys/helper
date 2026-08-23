@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
+import { Button } from "@/app/components/ui/button";
 import { commApi } from "@/lib/comm/api";
 import { subscribeToPush, unsubscribeFromPush, type RegistrationLike } from "@/lib/push/subscribe";
 
@@ -13,6 +15,7 @@ const SUB_ID_KEY = "push_subscription_id";
  * push is unavailable or unauthorized, delivery falls back to WhatsApp补达
  * (the unread escalation, RW3), so nothing is lost. */
 export function PushSettings() {
+  const t = useTranslations("helper.settingsSection");
   const [supported, setSupported] = useState(true);
   const [subscribed, setSubscribed] = useState(false);
   const [isIos, setIsIos] = useState(false);
@@ -48,25 +51,21 @@ export function PushSettings() {
 
   return (
     <div>
-      <h2>通知</h2>
+      <h2>{t("notifications")}</h2>
       {supported ? (
         subscribed ? (
-          <button type="button" onClick={revoke}>
-            关闭推送通知
-          </button>
+          <Button variant="secondary" type="button" onClick={revoke}>
+            {t("pushOff")}
+          </Button>
         ) : (
-          <button type="button" onClick={subscribe}>
-            开启推送通知
-          </button>
+          <Button variant="secondary" type="button" onClick={subscribe}>
+            {t("pushOn")}
+          </Button>
         )
       ) : (
-        <p role="note">
-          此设备暂不支持推送——重要消息仍会通过 WhatsApp 补达（静默降级，不会遗漏）。
-        </p>
+        <p role="note">{t("pushUnsupported")}</p>
       )}
-      {isIos && (
-        <p role="note">iOS 需先「添加到主屏幕」后才能接收推送。</p>
-      )}
+      {isIos && <p role="note">{t("pushIosHint")}</p>}
     </div>
   );
 }

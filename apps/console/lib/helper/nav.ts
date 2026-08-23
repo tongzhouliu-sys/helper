@@ -1,10 +1,12 @@
 /** Employee PWA navigation (V1.1 §6.3): exactly six items — no seventh
- * entry (G1 boundary: no stats/ranking/clock surface). */
+ * entry (G1 boundary: no stats/ranking/clock surface). Labels are rendered
+ * from the i18n `helper.*` namespace by the layout, so this table only
+ * carries routes and stable keys. */
 export const HELPER_NAV = [
-  { href: "/inbox", key: "inbox", label: "收件箱" },
-  { href: "/record", key: "record", label: "录音撰写" },
-  { href: "/tasks", key: "tasks", label: "待确认" },
-  { href: "/standards", key: "standards", label: "我的家庭标准" },
-  { href: "/records", key: "records", label: "我的记录" },
-  { href: "/settings", key: "settings", label: "设置" },
+  { href: "/inbox", key: "inbox" },
+  { href: "/record", key: "record" },
+  { href: "/tasks", key: "tasks" },
+  { href: "/standards", key: "standards" },
+  { href: "/records", key: "records" },
+  { href: "/settings", key: "settings" },
 ] as const;

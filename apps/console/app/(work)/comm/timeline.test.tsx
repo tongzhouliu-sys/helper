@@ -1,9 +1,14 @@
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { renderWithI18n } from "@/lib/test/render-with-i18n";
 import type { CommApi } from "@/lib/comm/api";
 import { Timeline, type TimelineEvent } from "./timeline";
 import { TodoPanel, type Proposal } from "./todo";
+
+function renderPage(ui: React.ReactElement) {
+  return renderWithI18n(ui);
+}
 
 const EVENTS: TimelineEvent[] = [
   {
@@ -40,7 +45,7 @@ const EVENTS: TimelineEvent[] = [
 
 describe("Timeline", () => {
   it("renders exactly the visible events, kinds visually distinguished", () => {
-    const { getByTestId, container } = render(<Timeline events={EVENTS} />);
+    const { getByTestId, container } = renderPage(<Timeline events={EVENTS} />);
     const items = getByTestId("timeline").querySelectorAll("li");
     expect(items).toHaveLength(3); // renders what the API returned, no more
     expect(container.querySelector('[data-kind="recognition"]')).not.toBeNull();
@@ -62,7 +67,7 @@ describe("Timeline", () => {
         audio_url: "https://media.example/voice.m4a",
       },
     ];
-    const { getByTestId } = render(<Timeline events={events} />);
+    const { getByTestId } = renderPage(<Timeline events={events} />);
     expect(getByTestId("event-body").textContent).toBe("请检查燃气阀门");
     expect(getByTestId("voice-playback").getAttribute("src")).toBe(
       "https://media.example/voice.m4a",
@@ -80,7 +85,7 @@ describe("Timeline", () => {
       unobserve: vi.fn(),
     }));
     vi.stubGlobal("IntersectionObserver", observer);
-    const { getByTestId } = render(
+    const { getByTestId } = renderPage(
       <Timeline
         events={EVENTS}
         onRead={onRead}
@@ -111,7 +116,7 @@ describe("Timeline", () => {
   });
 
   it("has no counting / statistics element (G1)", () => {
-    const { container } = render(<Timeline events={EVENTS} />);
+    const { container } = renderPage(<Timeline events={EVENTS} />);
     expect(container.querySelector(".count, .stat, .badge, .chart, [data-count]")).toBeNull();
     // no rendered digit that would read as a tally.
     expect(container.textContent).not.toMatch(/\b\d+\s*条\b/);
@@ -122,7 +127,7 @@ describe("TodoPanel", () => {
   it("accepting a sediment proposal responds accept (E4-T05 publish flow)", async () => {
     const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
     const proposals: Proposal[] = [{ id: "p1", canonical_text: "新标准", reason: "原因" }];
-    const { getByText } = render(
+    const { getByText } = renderPage(
       <TodoPanel proposals={proposals} summaries={[]} questions={[]} api={api} />,
     );
     fireEvent.click(getByText("入库"));
@@ -131,7 +136,7 @@ describe("TodoPanel", () => {
 
   it("renders all three todo kinds without any counting element (G1)", () => {
     const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
-    const { getByTestId, container } = render(
+    const { getByTestId, container } = renderPage(
       <TodoPanel
         proposals={[{ id: "p1", canonical_text: "新标准", reason: "原因" }]}
         summaries={[
@@ -156,7 +161,7 @@ describe("TodoPanel", () => {
 
   it("shows empty state when nothing is pending", () => {
     const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
-    const { getByTestId } = render(
+    const { getByTestId } = renderPage(
       <TodoPanel proposals={[]} summaries={[]} questions={[]} api={api} />,
     );
     expect(getByTestId("todo-empty")).toBeTruthy();

@@ -9,15 +9,132 @@
     "compose": "Bumuo",
     "timeline": "Timeline",
     "todo": "Gagawin",
-    "summaries": "Mga buod"
+    "summaries": "Mga buod",
+    "adminLink": "↩ Admin",
+    "composeSection": "Bumuo",
+    "timelineSection": "Timeline",
+    "todoSection": "Gagawin",
+    "summariesSection": "Mga buod",
+    "summariesLink": "Mga buod ng panahon",
+    "threadListAria": "Listahan ng thread",
+    "loading": "Naglo-load…",
+    "timelineError": "Nabigong i-load ang timeline. Subukan muli.",
+    "markThreadRead": "Markahan ang thread na ito bilang nabasa",
+    "eventEntry": {
+      "issueRequest": "Problema / Kahilingan",
+      "recognition": "Pagkilala",
+      "clarification": "Paglilinaw",
+      "system": "System"
+    },
+    "composePanel": {
+      "ariaSection": "Bumuo",
+      "ariaEventType": "Uri ng kaganapan",
+      "submitted": "Na-submit, bumubuo…",
+      "transcribing": "Nagsasalin ng transkripsyon…",
+      "imageUploaded": "Na-upload ang larawan",
+      "transcriptConfirmed": "Kumpirmado ang transkripsyon, bumubuo…",
+      "transcriptConfirm": "Kumpirmahin ang iyong transcript (mababago):",
+      "confirmGenerate": "Kumpirmahin at bumuo",
+      "ariaFreeInput": "Malayang input",
+      "freeInputPlaceholder": "Mag-type, o pindutin nang matagal para mag-record",
+      "submit": "Isumite",
+      "stopRecording": "Itigil ang pag-record",
+      "record": "Mag-record",
+      "image": "Larawan"
+    },
+    "draftReview": {
+      "ariaSection": "Pagsusuri ng draft",
+      "source": "Pinagmulang wika",
+      "target": "Pagsasalin",
+      "reason": "Dahilan:",
+      "counterConsensus": "Kasunduan ng kabilang panig:",
+      "confirmedAt": "Kinumpirma sa:",
+      "eventType": "Uri ng kaganapan",
+      "level": "Antas",
+      "toneHint": "Pahiwatig ng tono (payo lamang):",
+      "modifyAria": "Baguhin at dagdagan",
+      "modifyPlaceholder": "Magdagdag ng tala pagkatapos pindutin ang “Baguhin” para muling bumuo",
+      "send": "Ipadala",
+      "modify": "Baguhin",
+      "cancel": "Kanselahin"
+    },
+    "timelinePanel": {
+      "empty": "Walang tala",
+      "voice": "Boses"
+    },
+    "todoPanel": {
+      "ariaSection": "Gagawin",
+      "empty": "Walang gagawin",
+      "sediment": "Panukalang sediment",
+      "accept": "Imbakin",
+      "revise": "Baguhin",
+      "ignore": "Huwag pansinin",
+      "summaryConfirm": "Buod na naghihintay ng kumpirmasyon",
+      "periodSummary": "Buod ng panahon · {period} · {start} ~ {end}",
+      "questions": "Mga tanong ng empleyado na naghihintay ng tugon"
+    }
   },
   "helper": {
+    "navAria": "Navigation",
     "inbox": "Inbox",
     "record": "Mag-record",
     "tasks": "Kumpirmahin",
     "standards": "Mga pamantayan ng pamilya ko",
     "records": "Mga tala ko",
-    "settings": "Mga setting"
+    "settings": "Mga setting",
+    "inboxSection": {
+      "empty": "Walang mensahe",
+      "loading": "Naglo-load…",
+      "error": "Nabigong mag-load. Subukan muli",
+      "redline": "⚠ Back-translation ng red-line: {text}",
+      "play": "I-play"
+    },
+    "recordSection": {
+      "title": "Mag-record"
+    },
+    "tasksSection": {
+      "title": "Kumpirmahin",
+      "empty": "Walang kukumpirmahin",
+      "done": "Nakumpleto",
+      "doneOtherChannel": "Nakumpleto (nasagot sa ibang channel)"
+    },
+    "standardsSection": {
+      "title": "Mga pamantayan ng pamilya ko",
+      "empty": "Wala pang pamantayan ng pamilya",
+      "reason": "Dahilan: {text}",
+      "myState": "Katayuan ko: {state}",
+      "question": "May tanong",
+      "state": {
+        "uninformed": "Hindi napagbigyan-alam",
+        "informed": "Napagbigyan-alam",
+        "understood": "Naunawaan",
+        "deviation": "May paglihis",
+        "revising": "Nire-rebisa"
+      }
+    },
+    "recordsSection": {
+      "title": "Mga tala ko",
+      "loading": "Naglo-load…",
+      "error": "Nabigong i-load ang mga tala. Subukan muli.",
+      "requestExport": "Humiling ng export ng aking mga tala",
+      "download": "I-download ang file ng export",
+      "exportRequested": "Na-request ang export, madaling maida-download",
+      "exportFailed": "Nabigo ang request ng export. Subukan muli.",
+      "never": "Wala pang na-generate na export.",
+      "pending": "Pinoproseso ang export, i-refresh para ma-download.",
+      "exportedAt": "Huling na-export: {time}."
+    },
+    "settingsSection": {
+      "title": "Mga setting",
+      "interfaceLanguage": "Wika ng interface",
+      "voicePlayback": "Pag-playback ng boses",
+      "logout": "Mag-sign out",
+      "notifications": "Mga notification",
+      "pushOff": "I-off ang push notifications",
+      "pushOn": "I-on ang push notifications",
+      "pushUnsupported": "Hindi sinusuportahan ang push sa device na ito — napapaabot pa rin ang mahahalagang mensahe sa WhatsApp (tahimik na fallback, walang mawawala).",
+      "pushIosHint": "Sa iOS, idagdag muna sa Home Screen para makatanggap ng push notifications."
+    }
   },
   "access": {
     "denied": "Walang Web access ang account na ito"

@@ -2,7 +2,10 @@
 
 import { useLogout } from "@refinedev/core";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
+import { Button } from "@/app/components/ui/button";
+import { Select } from "@/app/components/ui/form-controls";
 import { useLocale, LOCALES, type Locale } from "@/lib/i18n";
 import { PushSettings } from "./push-settings";
 
@@ -11,6 +14,7 @@ import { PushSettings } from "./push-settings";
 const PLAYBACK_KEY = "tts_playback_enabled";
 
 export default function HelperSettingsPage() {
+  const t = useTranslations("helper.settingsSection");
   const { locale, setLocale } = useLocale();
   const { mutate: logout } = useLogout();
   const [playback, setPlayback] = useState(true);
@@ -27,26 +31,33 @@ export default function HelperSettingsPage() {
 
   return (
     <section>
-      <h1>设置</h1>
-      <label>
-        界面语言
-        <select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+      <h1>{t("title")}</h1>
+      <label style={field}>
+        {t("interfaceLanguage")}
+        <Select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
           {LOCALES.map((l) => (
             <option key={l} value={l}>
               {l}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <div>
+      <div style={field}>
         <label>
-          <input type="checkbox" checked={playback} onChange={togglePlayback} /> 语音播报
+          <input type="checkbox" checked={playback} onChange={togglePlayback} /> {t("voicePlayback")}
         </label>
       </div>
       <PushSettings />
-      <button type="button" onClick={() => logout()}>
-        登出
-      </button>
+      <Button variant="secondary" type="button" onClick={() => logout()}>
+        {t("logout")}
+      </Button>
     </section>
   );
 }
+
+const field: React.CSSProperties = {
+  display: "grid",
+  gap: 4,
+  margin: "12px 0",
+  color: "var(--foreground)",
+};

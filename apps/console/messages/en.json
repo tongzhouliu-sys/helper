@@ -9,15 +9,132 @@
     "compose": "Compose",
     "timeline": "Timeline",
     "todo": "To-do",
-    "summaries": "Summaries"
+    "summaries": "Summaries",
+    "adminLink": "↩ Admin",
+    "composeSection": "Compose",
+    "timelineSection": "Timeline",
+    "todoSection": "To-do",
+    "summariesSection": "Summaries",
+    "summariesLink": "Period summaries",
+    "threadListAria": "Thread list",
+    "loading": "Loading…",
+    "timelineError": "Failed to load the timeline. Please retry.",
+    "markThreadRead": "Mark this thread as read",
+    "eventEntry": {
+      "issueRequest": "Issue / request",
+      "recognition": "Recognition",
+      "clarification": "Clarification",
+      "system": "System"
+    },
+    "composePanel": {
+      "ariaSection": "Compose",
+      "ariaEventType": "Event type",
+      "submitted": "Submitted, in progress…",
+      "transcribing": "Transcribing…",
+      "imageUploaded": "Image uploaded",
+      "transcriptConfirmed": "Transcript confirmed, in progress…",
+      "transcriptConfirm": "Confirm your language transcript (editable):",
+      "confirmGenerate": "Confirm & generate",
+      "ariaFreeInput": "Free input",
+      "freeInputPlaceholder": "Type something, or press and hold to record",
+      "submit": "Submit",
+      "stopRecording": "Stop recording",
+      "record": "Record",
+      "image": "Image"
+    },
+    "draftReview": {
+      "ariaSection": "Draft review",
+      "source": "Source language",
+      "target": "Translation",
+      "reason": "Reason:",
+      "counterConsensus": "Counterpart consensus:",
+      "confirmedAt": "Confirmed at:",
+      "eventType": "Event type",
+      "level": "Level",
+      "toneHint": "Tone hint (advisory only):",
+      "modifyAria": "Modify & supplement",
+      "modifyPlaceholder": "Add a note then press “Modify” to regenerate",
+      "send": "Send",
+      "modify": "Modify",
+      "cancel": "Cancel"
+    },
+    "timelinePanel": {
+      "empty": "No records",
+      "voice": "Voice"
+    },
+    "todoPanel": {
+      "ariaSection": "To-do",
+      "empty": "Nothing to do",
+      "sediment": "Sediment proposal",
+      "accept": "Store",
+      "revise": "Modify",
+      "ignore": "Ignore",
+      "summaryConfirm": "Summary awaiting confirmation",
+      "periodSummary": "Period summary · {period} · {start} ~ {end}",
+      "questions": "Employee questions awaiting reply"
+    }
   },
   "helper": {
+    "navAria": "Navigation",
     "inbox": "Inbox",
     "record": "Record",
     "tasks": "To confirm",
     "standards": "My family standards",
     "records": "My records",
-    "settings": "Settings"
+    "settings": "Settings",
+    "inboxSection": {
+      "empty": "No messages",
+      "loading": "Loading…",
+      "error": "Failed to load. Please retry",
+      "redline": "⚠ Red-line back-translation: {text}",
+      "play": "Play"
+    },
+    "recordSection": {
+      "title": "Record"
+    },
+    "tasksSection": {
+      "title": "To confirm",
+      "empty": "Nothing to confirm",
+      "done": "Completed",
+      "doneOtherChannel": "Completed (answered on another channel)"
+    },
+    "standardsSection": {
+      "title": "My family standards",
+      "empty": "No family standards yet",
+      "reason": "Reason: {text}",
+      "myState": "My status: {state}",
+      "question": "Have a question",
+      "state": {
+        "uninformed": "Not informed",
+        "informed": "Informed",
+        "understood": "Understood",
+        "deviation": "Deviation",
+        "revising": "Revising"
+      }
+    },
+    "recordsSection": {
+      "title": "My records",
+      "loading": "Loading…",
+      "error": "Failed to load records. Please retry.",
+      "requestExport": "Request my records export",
+      "download": "Download export file",
+      "exportRequested": "Export requested, downloadable shortly",
+      "exportFailed": "Export request failed. Please retry.",
+      "never": "No export generated yet.",
+      "pending": "Export processing, refresh to download.",
+      "exportedAt": "Last exported: {time}."
+    },
+    "settingsSection": {
+      "title": "Settings",
+      "interfaceLanguage": "Interface language",
+      "voicePlayback": "Voice playback",
+      "logout": "Sign out",
+      "notifications": "Notifications",
+      "pushOff": "Turn off push notifications",
+      "pushOn": "Turn on push notifications",
+      "pushUnsupported": "Push is not supported on this device — important messages still reach you via WhatsApp (silent fallback, nothing is lost).",
+      "pushIosHint": "On iOS, add to your Home Screen first to receive push notifications."
+    }
   },
   "access": {
     "denied": "This account has no Web access"

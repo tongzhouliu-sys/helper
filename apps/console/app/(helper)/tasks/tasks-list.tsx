@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
+import { Button } from "@/app/components/ui/button";
 import type { CommApi, TaskView } from "@/lib/comm/api";
+
+import styles from "./tasks-list.module.css";
 
 /** Understanding-confirmation tasks, touch form (V1.1 §6.3): option strength
  * renders large tap buttons; scenario strength renders a single-select list.
@@ -20,6 +24,7 @@ function optionsOf(task: TaskView): Option[] {
 }
 
 export function TasksList({ tasks, api }: { tasks: TaskView[]; api: CommApi }) {
+  const t = useTranslations("helper.tasksSection");
   const [resolved, setResolved] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -30,10 +35,10 @@ export function TasksList({ tasks, api }: { tasks: TaskView[]; api: CommApi }) {
     setBusy(null);
   };
 
-  if (tasks.length === 0) return <p>暂无待确认</p>;
+  if (tasks.length === 0) return <p>{t("empty")}</p>;
 
   return (
-    <ul data-testid="tasks" style={{ listStyle: "none", padding: 0 }}>
+    <ul data-testid="tasks" className={styles.list}>
       {tasks.map((task) => {
         const status = resolved[task.id];
         return (
@@ -42,24 +47,22 @@ export function TasksList({ tasks, api }: { tasks: TaskView[]; api: CommApi }) {
               <p>{(task.payload as { question?: string }).question}</p>
             )}
             {status ? (
-              <p data-testid="task-done" style={{ color: "#16a34a" }}>
-                {status === "already_completed" ? "已完成（其他通道已答）" : "已完成"}
+              <p data-testid="task-done" className={styles.done}>
+                {status === "already_completed" ? t("doneOtherChannel") : t("done")}
               </p>
             ) : (
-              <div
-                data-strength={task.strength}
-                style={{ display: "flex", flexDirection: "column", gap: 8 }}
-              >
+              <div data-strength={task.strength} className={styles.options}>
                 {optionsOf(task).map((option) => (
-                  <button
+                  <Button
                     key={option.id}
+                    variant="secondary"
                     type="button"
                     disabled={busy === task.id}
-                    style={{ padding: "14px 16px", fontSize: 16 }}
+                    className={styles.option}
                     onClick={() => answer(task, option.id)}
                   >
                     {option.title}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}

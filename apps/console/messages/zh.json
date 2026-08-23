@@ -9,15 +9,132 @@
     "compose": "撰写",
     "timeline": "时间线",
     "todo": "待办",
-    "summaries": "总结"
+    "summaries": "总结",
+    "adminLink": "↩ 管理",
+    "composeSection": "撰写",
+    "timelineSection": "时间线",
+    "todoSection": "待办",
+    "summariesSection": "总结",
+    "summariesLink": "周期总结",
+    "threadListAria": "线程列表",
+    "loading": "加载中…",
+    "timelineError": "时间线加载失败，请稍后重试。",
+    "markThreadRead": "标记该线程已读",
+    "eventEntry": {
+      "issueRequest": "问题 / 请求",
+      "recognition": "认可",
+      "clarification": "澄清",
+      "system": "系统"
+    },
+    "composePanel": {
+      "ariaSection": "撰写",
+      "ariaEventType": "事件类型",
+      "submitted": "已提交，生成中…",
+      "transcribing": "转写中…",
+      "imageUploaded": "图片已上传",
+      "transcriptConfirmed": "已确认文字稿，生成中…",
+      "transcriptConfirm": "确认你的语言文字稿（可编辑）：",
+      "confirmGenerate": "确认并生成",
+      "ariaFreeInput": "自由输入",
+      "freeInputPlaceholder": "输入内容，或按住录音",
+      "submit": "提交",
+      "stopRecording": "停止录音",
+      "record": "录音",
+      "image": "图片"
+    },
+    "draftReview": {
+      "ariaSection": "草稿评审",
+      "source": "源语言",
+      "target": "译文",
+      "reason": "原因：",
+      "counterConsensus": "对方共识：",
+      "confirmedAt": "确认时间：",
+      "eventType": "事件类型",
+      "level": "级别",
+      "toneHint": "语气提示（仅提示，不拦截）：",
+      "modifyAria": "修改补充",
+      "modifyPlaceholder": "补充说明后点「修改」重新生成",
+      "send": "发送",
+      "modify": "修改",
+      "cancel": "取消"
+    },
+    "timelinePanel": {
+      "empty": "暂无记录",
+      "voice": "语音"
+    },
+    "todoPanel": {
+      "ariaSection": "待办",
+      "empty": "暂无待办",
+      "sediment": "沉淀提议",
+      "accept": "入库",
+      "revise": "修改",
+      "ignore": "忽略",
+      "summaryConfirm": "总结待确认",
+      "periodSummary": "周期总结 · {period} · {start} ~ {end}",
+      "questions": "雇员提问待回应"
+    }
   },
   "helper": {
+    "navAria": "导航",
     "inbox": "收件箱",
     "record": "录音撰写",
     "tasks": "待确认",
     "standards": "我的家庭标准",
     "records": "我的记录",
-    "settings": "设置"
+    "settings": "设置",
+    "inboxSection": {
+      "empty": "暂无消息",
+      "loading": "加载中…",
+      "error": "加载失败，请稍后重试",
+      "redline": "⚠ 红线回译：{text}",
+      "play": "播放"
+    },
+    "recordSection": {
+      "title": "录音撰写"
+    },
+    "tasksSection": {
+      "title": "待确认",
+      "empty": "暂无待确认",
+      "done": "已完成",
+      "doneOtherChannel": "已完成（其他通道已答）"
+    },
+    "standardsSection": {
+      "title": "我的家庭标准",
+      "empty": "暂无家庭标准",
+      "reason": "原因：{text}",
+      "myState": "我的状态：{state}",
+      "question": "有疑问",
+      "state": {
+        "uninformed": "未告知",
+        "informed": "已告知",
+        "understood": "已理解",
+        "deviation": "有偏差",
+        "revising": "修订中"
+      }
+    },
+    "recordsSection": {
+      "title": "我的记录",
+      "loading": "加载中…",
+      "error": "记录加载失败，请稍后重试。",
+      "requestExport": "申请导出我的记录",
+      "download": "下载导出文件",
+      "exportRequested": "导出已申请，稍后可下载",
+      "exportFailed": "导出申请失败，请稍后重试",
+      "never": "尚未生成过导出文件。",
+      "pending": "导出处理中，稍后刷新可下载。",
+      "exportedAt": "最近导出时间：{time}。"
+    },
+    "settingsSection": {
+      "title": "设置",
+      "interfaceLanguage": "界面语言",
+      "voicePlayback": "语音播报",
+      "logout": "登出",
+      "notifications": "通知",
+      "pushOff": "关闭推送通知",
+      "pushOn": "开启推送通知",
+      "pushUnsupported": "此设备暂不支持推送——重要消息仍会通过 WhatsApp 补达（静默降级，不会遗漏）。",
+      "pushIosHint": "iOS 需先「添加到主屏幕」后才能接收推送。"
+    }
   },
   "access": {
     "denied": "本账号无 Web 访问权限"

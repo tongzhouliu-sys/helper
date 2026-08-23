@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { commApi, type EventView } from "@/lib/comm/api";
 import { useRealtime } from "@/lib/realtime/use-realtime";
@@ -10,6 +11,7 @@ import { RecordsPanel } from "./records-panel";
  * records across threads, rendered in their language, plus the self-service
  * export surface. Refreshes on event.delivered SSE. */
 export default function HelperRecordsPage() {
+  const t = useTranslations("helper.recordsSection");
   const [records, setRecords] = useState<EventView[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -40,9 +42,9 @@ export default function HelperRecordsPage() {
 
   return (
     <section>
-      <h1>我的记录</h1>
-      {status === "loading" && <p data-testid="records-loading">加载中…</p>}
-      {status === "error" && <p data-testid="records-error">记录加载失败，请稍后重试。</p>}
+      <h1>{t("title")}</h1>
+      {status === "loading" && <p data-testid="records-loading">{t("loading")}</p>}
+      {status === "error" && <p data-testid="records-error">{t("error")}</p>}
       {status === "ready" && <RecordsPanel records={records} api={commApi} />}
     </section>
   );

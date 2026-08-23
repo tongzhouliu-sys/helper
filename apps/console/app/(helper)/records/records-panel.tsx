@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
+import { Button } from "@/app/components/ui/button";
 import type { CommApi, EventView, ExportState } from "@/lib/comm/api";
 
 /** My records (V1.1 §6.3, G4): the helper's own effective records rendered
  * in their language, plus a self-service export request (E5-T05 job) with
  * status + download (E10-T10). No evaluation element anywhere (G1/G3). */
 export function RecordsPanel({ records, api }: { records: EventView[]; api: CommApi }) {
+  const t = useTranslations("helper.recordsSection");
   const [exportState, setExportState] = useState<ExportState | null>(null);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [recordsStatus, setRecordsStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -31,40 +34,44 @@ export function RecordsPanel({ records, api }: { records: EventView[]; api: Comm
   const requestExport = async () => {
     try {
       const result = await api.requestMyExport();
-      setExportStatus(result.status === "export_enqueued" ? "导出已申请，稍后可下载" : result.status);
+      setExportStatus(
+        result.status === "export_enqueued" ? t("exportRequested") : result.status,
+      );
       refreshExport();
     } catch {
-      setExportStatus("导出申请失败，请稍后重试");
+      setExportStatus(t("exportFailed"));
     }
   };
 
   return (
     <section>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 8 }}>
-        <button type="button" data-testid="request-export" onClick={requestExport}>
-          申请导出我的记录
-        </button>
+      <div style={exportRow}>
+        <Button variant="secondary" type="button" data-testid="request-export" onClick={requestExport}>
+          {t("requestExport")}
+        </Button>
         {exportState?.status === "ready" && exportState.pdf_ref && (
           <a href={api.exportDownloadUrl()} data-testid="export-download" download>
-            下载导出文件
+            {t("download")}
           </a>
         )}
       </div>
-      {exportStatus && <p role="status" data-testid="export-status">{exportStatus}</p>}
-      {exportState?.status === "never" && (
-        <p data-testid="export-state">尚未生成过导出文件。</p>
+      {exportStatus && (
+        <p role="status" data-testid="export-status">
+          {exportStatus}
+        </p>
       )}
-      {exportState?.status === "pending" && (
-        <p data-testid="export-state">导出处理中，稍后刷新可下载。</p>
-      )}
+      {exportState?.status === "never" && <p data-testid="export-state">{t("never")}</p>}
+      {exportState?.status === "pending" && <p data-testid="export-state">{t("pending")}</p>}
       {exportState?.status === "ready" && exportState.exported_at && (
-        <p data-testid="export-state">最近导出时间：{exportState.exported_at}。</p>
+        <p data-testid="export-state">{t("exportedAt", { time: exportState.exported_at })}</p>
       )}
-      {recordsStatus === "error" && <p data-testid="records-error">记录加载失败，请稍后重试。</p>}
-      <ul data-testid="records" style={{ listStyle: "none", padding: 0 }}>
+      {recordsStatus === "error" && <p data-testid="records-error">{t("error")}</p>}
+      <ul data-testid="records" style={list}>
         {records.map((record) => (
-          <li key={record.id} style={{ padding: "8px 0", borderBottom: "1px solid #f0f0f0" }}>
-            <span data-testid="record-body">{record.display_text ?? record.source_text ?? ""}</span>
+          <li key={record.id} style={item}>
+            <span data-testid="record-body">
+              {record.display_text ?? record.source_text ?? ""}
+            </span>
             <time dateTime={record.delivered_at ?? undefined}> {record.delivered_at ?? ""}</time>
           </li>
         ))}
@@ -72,3 +79,12 @@ export function RecordsPanel({ records, api }: { records: EventView[]; api: Comm
     </section>
   );
 }
+
+const exportRow: React.CSSProperties = {
+  display: "flex",
+  gap: 12,
+  alignItems: "center",
+  marginBottom: 8,
+};
+const list: React.CSSProperties = { listStyle: "none", padding: 0 };
+const item: React.CSSProperties = { padding: "8px 0", borderBottom: "1px solid var(--border)" };

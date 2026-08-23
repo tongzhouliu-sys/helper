@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 import type { EventView } from "@/lib/comm/api";
+
+import styles from "./timeline.module.css";
 
 /** Timeline (V1.1 §6.2): three event kinds + system events are visually
  * distinguished (data-kind), voice events offer playback, share-audit system
@@ -10,11 +13,11 @@ import type { EventView } from "@/lib/comm/api";
  * (G1). Visibility is already enforced server-side — the component renders
  * exactly what the API returns for the viewer. */
 
-const KIND_LABEL: Record<string, string> = {
-  issue_request: "问题 / 请求",
-  recognition: "认可",
-  clarification: "澄清",
-  system: "系统",
+const KIND_LABEL_KEY: Record<string, string> = {
+  issue_request: "issueRequest",
+  recognition: "recognition",
+  clarification: "clarification",
+  system: "system",
 };
 
 export interface TimelineEvent extends EventView {
@@ -29,6 +32,8 @@ export function Timeline({
   events: TimelineEvent[];
   onRead?: (id: string) => void;
 }) {
+  const t = useTranslations("workbench.timelinePanel");
+  const te = useTranslations("workbench.eventEntry");
   const listRef = useRef<HTMLOListElement>(null);
   const readIds = useRef<Set<string>>(new Set());
 
@@ -54,38 +59,50 @@ export function Timeline({
   }, [events, onRead]);
 
   if (events.length === 0) {
-    return <p data-testid="timeline-empty">暂无记录</p>;
+    return (
+      <p data-testid="timeline-empty" className={styles.empty}>
+        {t("empty")}
+      </p>
+    );
   }
   return (
-    <ol data-testid="timeline" ref={listRef} style={{ listStyle: "none", padding: 0 }}>
-      {events.map((event) => (
-        <li
-          key={event.id}
-          data-id={event.id}
-          className={`timeline-event kind-${event.event_type}`}
-          data-kind={event.event_type}
-          style={{
-            borderLeft: `3px solid ${event.event_type === "system" ? "#999" : "#3b82f6"}`,
-            padding: "8px 12px",
-            margin: "6px 0",
-            fontStyle: event.event_type === "system" ? "italic" : "normal",
-          }}
-        >
-          <span className="event-kind">{KIND_LABEL[event.event_type] ?? event.event_type}</span>
-          {event.level && <span className="event-level"> · {event.level}</span>}
-          {(event.display_text ?? event.source_text) && (
-            <p className="event-body" data-testid="event-body">
-              {event.display_text ?? event.source_text}
-            </p>
-          )}
-          {event.audio_url && (
-            <audio controls data-testid="voice-playback" src={event.audio_url}>
-              语音
-            </audio>
-          )}
-          <time dateTime={event.delivered_at ?? undefined}> {event.delivered_at ?? ""}</time>
-        </li>
-      ))}
+    <ol data-testid="timeline" ref={listRef} className={styles.list}>
+      {events.map((event) => {
+        const isSystem = event.event_type === "system";
+        return (
+          <li
+            key={event.id}
+            data-id={event.id}
+            className={`${styles.item}${isSystem ? ` ${styles.itemSystem}` : ""} timeline-event kind-${event.event_type}`}
+            data-kind={event.event_type}
+          >
+            <span className={styles.kind}>
+              <span className="event-kind">
+                {te(KIND_LABEL_KEY[event.event_type] ?? event.event_type)}
+              </span>
+            </span>
+            {event.level && <span className={styles.level}> · {event.level}</span>}
+            {(event.display_text ?? event.source_text) && (
+              <p className={styles.body} data-testid="event-body">
+                {event.display_text ?? event.source_text}
+              </p>
+            )}
+            {event.audio_url && (
+              <audio
+                controls
+                data-testid="voice-playback"
+                className={styles.audio}
+                src={event.audio_url}
+              >
+                {t("voice")}
+              </audio>
+            )}
+            <time dateTime={event.delivered_at ?? undefined} className={styles.time}>
+              {event.delivered_at ?? ""}
+            </time>
+          </li>
+        );
+      })}
     </ol>
   );
 }

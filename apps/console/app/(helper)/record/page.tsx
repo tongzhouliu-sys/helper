@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { commApi, type CurrentDraft, type EntryDetail } from "@/lib/comm/api";
 import { useRealtime } from "@/lib/realtime/use-realtime";
@@ -13,6 +14,7 @@ import { DraftReviewPanel } from "@/app/(work)/comm/draft-review";
  * symmetric HITL loop on Web: a WhatsApp-drafted or Web-drafted message is
  * confirmable here, and referenced-entry chips load their data from E10-T04. */
 export default function HelperRecordPage() {
+  const t = useTranslations("helper.recordSection");
   const [transcript, setTranscript] = useState<{ draftId: string; text: string } | null>(null);
   const [draft, setDraft] = useState<CurrentDraft | null>(null);
   const [entries, setEntries] = useState<EntryDetail[]>([]);
@@ -63,7 +65,7 @@ export default function HelperRecordPage() {
 
   return (
     <section>
-      <h1>录音撰写</h1>
+      <h1>{t("title")}</h1>
       <ComposePanel transcript={transcript} />
       {draft && (
         <DraftReviewPanel draft={draft} entries={entries} api={commApi} onDone={onReviewDone} />

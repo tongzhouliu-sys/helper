@@ -1,7 +1,8 @@
-import { render, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { commApi } from "@/lib/comm/api";
+import { renderWithI18n } from "@/lib/test/render-with-i18n";
 import HelperInboxPage from "./page";
 
 vi.mock("@/lib/comm/api", () => ({
@@ -16,10 +17,6 @@ vi.mock("@/lib/realtime/use-realtime", () => ({
   useRealtime: () => undefined,
 }));
 
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-}));
-
 const mocked = commApi as unknown as {
   listThreads: ReturnType<typeof vi.fn>;
   listThreadEvents: ReturnType<typeof vi.fn>;
@@ -29,6 +26,10 @@ const mocked = commApi as unknown as {
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+function renderPage() {
+  return renderWithI18n(<HelperInboxPage />);
+}
 
 describe("HelperInboxPage", () => {
   it("maps threads/events into own-language inbox items with TTS lang", async () => {
@@ -52,7 +53,7 @@ describe("HelperInboxPage", () => {
       },
     ]);
 
-    const { getByText, getByTestId } = render(<HelperInboxPage />);
+    const { getByText, getByTestId } = renderPage();
 
     await waitFor(() => expect(mocked.listThreadEvents).toHaveBeenCalledWith("t1"));
     await waitFor(() => expect(getByText("Check on the baby first")).toBeTruthy());
@@ -63,13 +64,13 @@ describe("HelperInboxPage", () => {
 
   it("shows empty state when there are no threads", async () => {
     mocked.listThreads.mockResolvedValue([]);
-    const { getByText } = render(<HelperInboxPage />);
+    const { getByText } = renderPage();
     await waitFor(() => expect(getByText("暂无消息")).toBeTruthy());
   });
 
   it("shows error state when the API fails", async () => {
     mocked.listThreads.mockRejectedValue(new Error("boom"));
-    const { getByText } = render(<HelperInboxPage />);
+    const { getByText } = renderPage();
     await waitFor(() => expect(getByText("加载失败，请稍后重试")).toBeTruthy());
   });
 });

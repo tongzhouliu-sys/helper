@@ -1,0 +1,37 @@
+/* 雇主工作台首页：分区纵向排布，全部走设计 token。 */
+
+.page {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.title {
+  color: var(--foreground);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 0 0 var(--sp-2);
+}
+
+.threadNav {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.threadButton {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-size: var(--text-base);
+}
+
+.threadActive {
+  composes: threadButton;
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+  color: var(--foreground);
+}

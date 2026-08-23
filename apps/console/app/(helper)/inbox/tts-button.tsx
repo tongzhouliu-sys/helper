@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
+import { Button } from "@/app/components/ui/button";
 import { WebSpeechSpeaker, type Speaker } from "@/lib/helper/tts";
 
 /** Per-message TTS control (V1.1 §6.3). Speaker is injectable for tests. */
@@ -12,9 +15,10 @@ export function TtsButton({
   lang: string;
   speaker?: Speaker;
 }) {
+  const t = useTranslations("helper.inboxSection");
   return (
-    <button type="button" aria-label="播放" onClick={() => speaker.speak(text, lang)}>
-      ▶ 播放
-    </button>
+    <Button variant="ghost" type="button" aria-label={t("play")} onClick={() => speaker.speak(text, lang)}>
+      ▶ {t("play")}
+    </Button>
   );
 }

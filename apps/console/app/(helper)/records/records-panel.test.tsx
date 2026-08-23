@@ -1,6 +1,7 @@
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { renderWithI18n } from "@/lib/test/render-with-i18n";
 import type { CommApi, EventView } from "@/lib/comm/api";
 import { RecordsPanel } from "./records-panel";
 
@@ -40,9 +41,13 @@ function apiStub(overrides: Partial<CommApi> = {}): CommApi {
   } as unknown as CommApi;
 }
 
+function renderPage(ui: React.ReactElement) {
+  return renderWithI18n(ui);
+}
+
 describe("RecordsPanel", () => {
   it("renders the helper's records with body text (not just the type)", () => {
-    const { getAllByTestId, getByTestId } = render(
+    const { getAllByTestId, getByTestId } = renderPage(
       <RecordsPanel records={RECORDS} api={apiStub()} />,
     );
     expect(getAllByTestId("record-body").map((el) => el.textContent)).toEqual([
@@ -54,7 +59,7 @@ describe("RecordsPanel", () => {
 
   it("requests an export through the single job trigger", async () => {
     const api = apiStub();
-    const { getByTestId } = render(<RecordsPanel records={RECORDS} api={api} />);
+    const { getByTestId } = renderPage(<RecordsPanel records={RECORDS} api={api} />);
     fireEvent.click(getByTestId("request-export"));
     await waitFor(() => expect(api.requestMyExport).toHaveBeenCalledTimes(1));
     expect(getByTestId("export-status").textContent).toContain("导出已申请");
@@ -69,13 +74,13 @@ describe("RecordsPanel", () => {
       }),
       exportDownloadUrl: () => "http://localhost:8000/me/export/download",
     });
-    const { findByTestId } = render(<RecordsPanel records={RECORDS} api={api} />);
+    const { findByTestId } = renderPage(<RecordsPanel records={RECORDS} api={api} />);
     const link = await findByTestId("export-download");
     expect(link.getAttribute("href")).toBe("http://localhost:8000/me/export/download");
   });
 
   it("has no counting / evaluation element (G1/G3)", () => {
-    const { container } = render(<RecordsPanel records={RECORDS} api={apiStub()} />);
+    const { container } = renderPage(<RecordsPanel records={RECORDS} api={apiStub()} />);
     expect(container.querySelector(".count, .stat, .badge, .chart, [data-count]")).toBeNull();
     expect(container.textContent).not.toMatch(/评分|工分|时长|score|rating|duration/i);
   });

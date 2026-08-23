@@ -9,15 +9,132 @@
     "compose": "Tulis",
     "timeline": "Linimasa",
     "todo": "Tugas",
-    "summaries": "Ringkasan"
+    "summaries": "Ringkasan",
+    "adminLink": "↩ Admin",
+    "composeSection": "Tulis",
+    "timelineSection": "Linimasa",
+    "todoSection": "Tugas",
+    "summariesSection": "Ringkasan",
+    "summariesLink": "Ringkasan periode",
+    "threadListAria": "Daftar utas",
+    "loading": "Memuat…",
+    "timelineError": "Gagal memuat linimasa. Coba lagi.",
+    "markThreadRead": "Tandai utas ini sudah dibaca",
+    "eventEntry": {
+      "issueRequest": "Masalah / Permintaan",
+      "recognition": "Pengakuan",
+      "clarification": "Klarifikasi",
+      "system": "Sistem"
+    },
+    "composePanel": {
+      "ariaSection": "Tulis",
+      "ariaEventType": "Jenis peristiwa",
+      "submitted": "Terkirim, sedang membuat…",
+      "transcribing": "Mentranskripsi…",
+      "imageUploaded": "Gambar terunggah",
+      "transcriptConfirmed": "Transkrip dikonfirmasi, sedang membuat…",
+      "transcriptConfirm": "Konfirmasi transkrip bahasa Anda (dapat diedit):",
+      "confirmGenerate": "Konfirmasi & buat",
+      "ariaFreeInput": "Input bebas",
+      "freeInputPlaceholder": "Ketik sesuatu, atau tekan dan tahan untuk merekam",
+      "submit": "Kirim",
+      "stopRecording": "Hentikan rekaman",
+      "record": "Rekam",
+      "image": "Gambar"
+    },
+    "draftReview": {
+      "ariaSection": "Tinjau draf",
+      "source": "Bahasa sumber",
+      "target": "Terjemahan",
+      "reason": "Alasan:",
+      "counterConsensus": "Konsensus lawan bicara:",
+      "confirmedAt": "Dikonfirmasi pada:",
+      "eventType": "Jenis peristiwa",
+      "level": "Tingkat",
+      "toneHint": "Petunjuk nada (hanya saran):",
+      "modifyAria": "Ubah & tambah",
+      "modifyPlaceholder": "Tambahkan catatan lalu tekan “Ubah” untuk membuat ulang",
+      "send": "Kirim",
+      "modify": "Ubah",
+      "cancel": "Batal"
+    },
+    "timelinePanel": {
+      "empty": "Tidak ada catatan",
+      "voice": "Suara"
+    },
+    "todoPanel": {
+      "ariaSection": "Yang harus dilakukan",
+      "empty": "Tidak ada tugas",
+      "sediment": "Usulan sedimentasi",
+      "accept": "Simpan",
+      "revise": "Ubah",
+      "ignore": "Abaikan",
+      "summaryConfirm": "Ringkasan menunggu konfirmasi",
+      "periodSummary": "Ringkasan periode · {period} · {start} ~ {end}",
+      "questions": "Pertanyaan karyawan menunggu balasan"
+    }
   },
   "helper": {
+    "navAria": "Navigasi",
     "inbox": "Kotak masuk",
     "record": "Rekam",
     "tasks": "Konfirmasi",
     "standards": "Standar keluarga saya",
     "records": "Catatan saya",
-    "settings": "Pengaturan"
+    "settings": "Pengaturan",
+    "inboxSection": {
+      "empty": "Tidak ada pesan",
+      "loading": "Memuat…",
+      "error": "Gagal memuat. Coba lagi",
+      "redline": "⚠ Terjemahan-balik red-line: {text}",
+      "play": "Putar"
+    },
+    "recordSection": {
+      "title": "Rekam"
+    },
+    "tasksSection": {
+      "title": "Konfirmasi",
+      "empty": "Tidak ada yang perlu dikonfirmasi",
+      "done": "Selesai",
+      "doneOtherChannel": "Selesai (dijawab di saluran lain)"
+    },
+    "standardsSection": {
+      "title": "Standar keluarga saya",
+      "empty": "Belum ada standar keluarga",
+      "reason": "Alasan: {text}",
+      "myState": "Status saya: {state}",
+      "question": "Ada pertanyaan",
+      "state": {
+        "uninformed": "Belum diberi tahu",
+        "informed": "Sudah diberi tahu",
+        "understood": "Sudah dipahami",
+        "deviation": "Ada penyimpangan",
+        "revising": "Sedang direvisi"
+      }
+    },
+    "recordsSection": {
+      "title": "Catatan saya",
+      "loading": "Memuat…",
+      "error": "Gagal memuat catatan. Coba lagi.",
+      "requestExport": "Minta ekspor catatan saya",
+      "download": "Unduh file ekspor",
+      "exportRequested": "Ekspor diminta, segera dapat diunduh",
+      "exportFailed": "Permintaan ekspor gagal. Coba lagi.",
+      "never": "Belum ada ekspor yang dibuat.",
+      "pending": "Ekspor sedang diproses, muat ulang untuk mengunduh.",
+      "exportedAt": "Terakhir diekspor: {time}."
+    },
+    "settingsSection": {
+      "title": "Pengaturan",
+      "interfaceLanguage": "Bahasa antarmuka",
+      "voicePlayback": "Pemutaran suara",
+      "logout": "Keluar",
+      "notifications": "Notifikasi",
+      "pushOff": "Matikan notifikasi push",
+      "pushOn": "Nyalakan notifikasi push",
+      "pushUnsupported": "Push tidak didukung di perangkat ini — pesan penting tetap sampai via WhatsApp (fallback senyap, tidak ada yang terlewat).",
+      "pushIosHint": "Di iOS, tambahkan ke Layar Utama terlebih dahulu untuk menerima notifikasi push."
+    }
   },
   "access": {
     "denied": "Akun ini tidak memiliki akses Web"
