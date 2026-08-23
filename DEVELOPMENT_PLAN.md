@@ -980,19 +980,19 @@
 - **涉及目录**：`apps/api/routers/comm/threads.py`、`apps/api/repositories/`
 - **验收标准**：雇主与雇员对同一事件请求，各自拿到本人语言正文的断言；helper 取 directed 域外事件仍被拒（G2 回归）；响应字段集断言无评分/态度/人格字段且无 `last_seen_at`（G1/G3）；V1.0 与 E7 既有套件保持绿色。
 - **裁定（已定，2026-08-23）**：经复核，`generate_back_translation` 实为**从未被 `deliver` 调用的孤儿函数**（E3-T06 的回译接线缺口），并非"已回给发送方"。产品三处明文（01 §U3「红线级附回译供发送方核对」、02 §5.7「红线级附回译」、V1.1 §6.3「红线内容显示回译标记」）均要求红线内容携带回译。**裁定**：红线内容（`level=safety_redline`）在 `deliver` 时生成回译，落库到 `event_content.translations` 的约定键 `back_translation`（不新增表列、不改 `translations` 的语言键语义，仅追加一个非语言约定键），正文读取 API 对红线内容返回 `back_translation` 字段；收件箱与发送方时间线据此展示回译标记。WhatsApp 发送方 free-form 回译核对消息不属本 Epic（是 E3-T06 的独立缺口），记录在案、另行处理。
-- **状态**：
-  - [ ] 未完成
+    - **状态**：
+      - [x] 已完成 (90cef56)
 
----
+    ---
 
-### E10-T02: `GET /me` 身份端点与前端身份接线
+    ### E10-T02: `GET /me` 身份端点与前端身份接线
 - **开发目标**：让登录后的角色分流基于真实身份，而非硬编码 owner。
 - **输入**：V1.1 §6.1（按 `member.role` 落入 `(work)` 或 `(helper)`、agency 拒绝进入）；E7-T04 会话；`apps/console/lib/auth-provider.ts`。
 - **输出**：`GET /me`（Web 会话鉴权，返回 `member_id` / `space_id` / `role` / `preferred_language` / `wa_bound`）；`authProvider.getIdentity` 改读真实端点；`app/page.tsx` 按 role 分流（owner→`/comm`、helper→`/inbox`、agency→拒绝）。
 - **涉及目录**：`apps/api/routers/comm/me.py`、`apps/console/lib/`、`apps/console/app/page.tsx`
 - **验收标准**：三角色分流集成测试（agency 403 且无 Web 入口）；响应**不含** `last_seen_at`（G1 断言）；未登录访问返回 401 且前端跳 `/login`。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (c88eaac)
 
 ---
 
@@ -1003,7 +1003,7 @@
 - **涉及目录**：`apps/api/routers/comm/`
 - **验收标准**：有/无当前提议两分支测试；非 owner 请求被拒；accept/ignore 后再查返回空且队列推进到下一条（与 `_advance_queue` 一致）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (ea716cf)
 
 ---
 
@@ -1014,7 +1014,7 @@
 - **涉及目录**：`apps/api/routers/comm/`
 - **验收标准**：owner 请求返回雇员共识状态、helper 请求返回本人共识状态的双向断言；越权 id 被静默过滤；响应无聚合分值字段（G1/G3 断言，与 E4-T03 同口径）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (039b41b)
 
 ---
 
