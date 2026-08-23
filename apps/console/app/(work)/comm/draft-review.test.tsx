@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { CommApi, CurrentDraft } from "@/lib/comm/api";
-import { DraftReviewPanel, type EntryDetail } from "./draft-review";
+import type { CommApi, CurrentDraft, EntryDetail } from "@/lib/comm/api";
+import { DraftReviewPanel } from "./draft-review";
 
 const DRAFT: CurrentDraft = {
   draft_id: "d-1",
@@ -18,6 +18,7 @@ const ENTRIES: EntryDetail[] = [
     id: "entry-1",
     canonical_text: "厨房台面每日擦拭",
     reason: "防止油渍堆积",
+    level: "hard_standard",
     consensus_state: "informed",
     confirmed_at: null,
   },

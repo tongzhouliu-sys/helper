@@ -2,17 +2,7 @@
 
 import { useState } from "react";
 
-import type { CommApi, CurrentDraft, EventType } from "@/lib/comm/api";
-
-/** A referenced FKB entry as shown in a chip popover — the counterpart's
- * consensus is surfaced so the employer sees where understanding stands. */
-export interface EntryDetail {
-  id: string;
-  canonical_text: string;
-  reason: string;
-  consensus_state: string;
-  confirmed_at: string | null;
-}
+import type { CommApi, CurrentDraft, EntryDetail, EventType } from "@/lib/comm/api";
 
 const EVENT_KINDS: ReadonlyArray<{ value: EventType; label: string }> = [
   { value: "issue_request", label: "问题 / 请求" },
@@ -78,7 +68,7 @@ export function DraftReviewPanel({ draft, entries, toneFlags = [], api, onDone }
               <span role="dialog" className="entry-popover">
                 <strong>{entry.canonical_text}</strong>
                 <div>原因：{entry.reason}</div>
-                <div>对方共识：{entry.consensus_state}</div>
+                <div>对方共识：{entry.consensus_state ?? "—"}</div>
                 <div>确认时间：{entry.confirmed_at ?? "—"}</div>
               </span>
             )}
