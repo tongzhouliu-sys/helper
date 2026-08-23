@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from worker.channel.web import WebPort
 from worker.deliver.deliver import (
     DraftNotFoundError,
+    G3ViolationError,
     MissingOrInvalidTokenError,
     NoActiveRecipientError,
     deliver,
@@ -644,3 +645,54 @@ async def test_deliver_non_redline_has_no_back_translation(
     assert content["translations"] == {"en": TRANSLATED_TEXT}
     # Only one chat call: the translation. No back-translation round-trip.
     assert fake_llm_client.chat.call_count == 1
+
+
+async def test_deliver_blocks_g3_violating_translation_and_keeps_draft(
+    migrated_engine: AsyncEngine,
+    seeded_space: dict[str, object],
+    draft_store: DraftStore,
+    fake_pywa_client: AsyncMock,
+    prompt_loader: PromptLoader,
+    outbound: OutboundClient,
+) -> None:
+    """BUG-1 runtime guard: a translated body carrying G3-forbidden language
+    (a person judgement) must never be sent — deliver() raises, the draft
+    survives for human review, and nothing reaches WhatsApp or the DB."""
+    g3_text = "You are lazy and have a bad attitude"
+    llm_client = AsyncMock()
+    llm_client.chat.return_value = ChatResult(text=g3_text, prompt_tokens=1, completion_tokens=1)
+
+    space_id = seeded_space["space_id"]
+    owner_id = seeded_space["owner_id"]
+    thread_id = uuid.uuid4()
+    member_id = str(owner_id)
+    draft_id = "draft-g3"
+    await draft_store.save(
+        member_id, draft_id, _draft_payload(space_id=space_id, thread_id=thread_id)
+    )
+    token = ConfirmationToken(TOKEN_SECRET).issue(draft_id, member_id, 300)
+
+    with pytest.raises(G3ViolationError):
+        await deliver(
+            draft_id=draft_id,
+            member_id=member_id,
+            confirmation_token=token,
+            token_secret=TOKEN_SECRET,
+            engine=migrated_engine,
+            draft_store=draft_store,
+            llm_client=llm_client,
+            prompt_loader=prompt_loader,
+            outbound=outbound,
+        )
+
+    # Nothing was sent, nothing was written, and the draft is still there.
+    fake_pywa_client.send_message.assert_not_called()
+    async with migrated_engine.connect() as conn:
+        count = (
+            await conn.execute(
+                text("SELECT count(*) FROM communication_event WHERE thread_id = :tid"),
+                {"tid": thread_id},
+            )
+        ).scalar_one()
+    assert count == 0
+    assert await draft_store.get(member_id, draft_id) is not None

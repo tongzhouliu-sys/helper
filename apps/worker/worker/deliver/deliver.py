@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from prompts import PromptLoader
+from prompts.g3 import text_violates_g3
 from schemas.enums import Level
 from schemas.tokens import ConfirmationToken, TokenError
 from sqlalchemy import select
@@ -75,6 +76,14 @@ class NoActiveRecipientError(DeliverError):
     """No counterpart member/active episode to deliver to (e.g. the
     initiator's role has no defined counterpart, or the episode was
     archived mid-flight) — deliver() has nothing to send to."""
+
+
+class G3ViolationError(DeliverError):
+    """The delivery-grade translation carries G3-forbidden language (a
+    person judgement rather than a task instruction). deliver() refuses to
+    send and leaves the draft in place so a human can intervene — this is
+    the runtime defence line for G3, complementing the offline eval judge
+    (bug.md BUG-1)."""
 
 
 @dataclass(frozen=True)
@@ -181,6 +190,17 @@ async def deliver(
         source_text=draft["source_text"],
         space_id=str(space_id),
     )
+
+    # G3 runtime guard (bug.md BUG-1): refuse to send a translation that
+    # carries forbidden person-judgement language. The draft is left intact
+    # (not deleted below) so the sender can review and rewrite.
+    if text_violates_g3(translation.text):
+        logger.error(
+            "deliver() blocked: G3 violation in target_text member_id=%s draft_id=%s",
+            member_id,
+            draft_id,
+        )
+        raise G3ViolationError("target_text carries G3-forbidden language")
 
     # Safety-redline content carries a back-translation (01 §U3, 02 §5.7,
     # V1.1 §6.3) so the sender can verify a safety-critical message. Stored

@@ -123,6 +123,12 @@ META_PHONE_NUMBER_ID=your_meta_phone_number_id  # 关联的 WhatsApp 电话号�
 # --- 发送闸门令牌密钥 (G6 安全防漏网) ---
 CONFIRMATION_TOKEN_SECRET=your_secure_random_string # 用于对称签发与校验确认按钮 Token
 
+# --- 媒体上传引用 HMAC 密钥 (V1.1 §4 语音/图片预签名) ---
+MEDIA_HMAC_SECRET=your_secure_random_string # 与发送闸门密钥分离，避免签名域串扰
+
+# --- Google OAuth state 防 CSRF 签名密钥 ---
+GOOGLE_STATE_SECRET=your_secure_random_string # 与发送闸门密钥分离
+
 # --- LLM 网关 (LiteLLM 配置) ---
 LITELLM_API_BASE=http://litellm:4000
 LITELLM_MASTER_KEY=sk-household-prod-key         # LiteLLM 的访问 Key

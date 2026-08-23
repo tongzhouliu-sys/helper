@@ -121,12 +121,16 @@ META_PHONE_NUMBER_ID=<your-phone-number-id>
 # 发送闸门签名密钥
 CONFIRMATION_TOKEN_SECRET=<generate-a-random-secret>
 
+# 媒体上传引用 HMAC 密钥（与发送闸门分离）
+MEDIA_HMAC_SECRET=<generate-a-random-secret>
+
 # Google OAuth 2.0（可选，省略则禁用 Google 登录）
 # 在 Google Cloud Console 创建 OAuth 2.0 Client ID（Web 应用类型）
 # Authorised redirect URI 必须填写 API 服务的实际公开域名
 GOOGLE_CLIENT_ID=<your-google-client-id>.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=<your-google-client-secret>
 GOOGLE_REDIRECT_URI=https://<api-service-public-domain>/auth/google/callback
+GOOGLE_STATE_SECRET=<generate-a-random-secret>
 APP_ORIGIN=https://<console-service-public-domain>
 
 # LiteLLM 网关 — 指向 litellm 服务的内部地址
@@ -191,6 +195,7 @@ railway run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id
 | `META_ACCESS_TOKEN` | api, worker | WhatsApp Access Token | Meta 后台获取 |
 | `META_PHONE_NUMBER_ID` | api, worker | WhatsApp 发送号码 ID | Meta 后台获取 |
 | `CONFIRMATION_TOKEN_SECRET` | api, worker | 发送闸门 JWT 密钥 | 随机生成 |
+| `MEDIA_HMAC_SECRET` | api | 媒体上传引用 HMAC 密钥（与闸门分离） | 随机生成 |
 | `LITELLM_API_BASE` | worker | LiteLLM 网关地址 | `http://litellm.railway.internal:4000` |
 | `LITELLM_MASTER_KEY` | worker, litellm | LiteLLM 访问密钥 | 随机生成 |
 | `LLM_API_BASE` | litellm | OpenAI 兼容 API 基础地址 | `https://api.openai.com/v1` |
@@ -203,6 +208,7 @@ railway run python infra/scripts/seed.py --owner-wa-id 6591234567 --helper-wa-id
 | `GOOGLE_CLIENT_ID` | api | Google OAuth Client ID（可选） | `xxxx.apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | api | Google OAuth Client Secret（可选） | Google Cloud Console 获取 |
 | `GOOGLE_REDIRECT_URI` | api | OAuth 回调地址，必须与 Google 后台注册一致（可选） | `https://api.xxx.railway.app/auth/google/callback` |
+| `GOOGLE_STATE_SECRET` | api | OAuth state 防 CSRF 签名密钥（可选） | 随机生成 |
 | `APP_ORIGIN` | api | Console 前端公开域名，用于 OAuth 跳回（可选） | `https://console.xxx.railway.app` |
 | `PORT` | api, console | Railway 自动注入的端口 | 自动 |
 

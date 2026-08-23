@@ -29,15 +29,18 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth/google", tags=["auth-google"])
 
-#: HMAC key source: reuse CONFIRMATION_TOKEN_SECRET to avoid a new env var.
-#: It's a different salt/serialiser so the domains can't cross.
-_STATE_SECRET_KEY = "google-state"
-
 
 def _require_google_config(request: Request) -> None:
     """Raise 503 if Google OAuth is not configured for this deployment."""
     s = request.app.state.settings
-    if not all([s.google_client_id, s.google_client_secret, s.google_redirect_uri]):
+    if not all(
+        [
+            s.google_client_id,
+            s.google_client_secret,
+            s.google_redirect_uri,
+            s.google_state_secret,
+        ]
+    ):
         raise HTTPException(
             status_code=503,
             detail="Google login is not configured for this deployment.",
@@ -50,8 +53,7 @@ async def google_login(request: Request) -> RedirectResponse:
     _require_google_config(request)
     settings = request.app.state.settings
 
-    # Use CONFIRMATION_TOKEN_SECRET as the signing key for state tokens.
-    state = build_google_state(settings.confirmation_token_secret)
+    state = build_google_state(settings.google_state_secret)
     url = build_google_auth_url(
         state,
         client_id=settings.google_client_id,
@@ -89,7 +91,7 @@ async def google_callback(
         )
 
     # ── CSRF state check ───────────────────────────────────────────────────
-    if not state or not verify_google_state(state, settings.confirmation_token_secret):
+    if not state or not verify_google_state(state, settings.google_state_secret):
         logger.warning("google_callback: invalid or expired state token")
         return RedirectResponse(
             url=f"{login_url}?{urlencode({'error': 'invalid_state'})}",

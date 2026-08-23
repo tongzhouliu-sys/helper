@@ -36,6 +36,7 @@ _SETTINGS_ENV = {
     "META_ACCESS_TOKEN": "t",
     "META_PHONE_NUMBER_ID": "t",
     "CONFIRMATION_TOKEN_SECRET": "s",
+    "MEDIA_HMAC_SECRET": "s",
 }
 
 

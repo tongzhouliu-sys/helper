@@ -110,7 +110,7 @@ class PresignedUploadResponse(BaseModel):
 
 
 def _presigner(request: Request) -> MediaPresigner:
-    return MediaPresigner(request.app.state.settings.confirmation_token_secret)
+    return MediaPresigner(request.app.state.settings.media_hmac_secret)
 
 
 def _presign(request: Request, *, kind: str, member_id: str) -> PresignedUploadResponse:

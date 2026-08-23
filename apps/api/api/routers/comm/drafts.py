@@ -99,7 +99,7 @@ async def create_draft(
     media_key: str | None = None
     if payload.media_ref is not None:
         try:
-            claims = MediaPresigner(request.app.state.settings.confirmation_token_secret).verify(
+            claims = MediaPresigner(request.app.state.settings.media_hmac_secret).verify(
                 payload.media_ref
             )
         except MediaRefError as exc:

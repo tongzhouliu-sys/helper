@@ -69,5 +69,5 @@ def test_voice_upload_url_returns_presigned_target(
     assert body["key"].endswith(".webm")
     assert 0 < body["expires_at"] - int(time.time()) <= MAX_TTL_SECONDS
     # the returned ref verifies under the app's presign secret.
-    secret = client.app.state.settings.confirmation_token_secret  # type: ignore[attr-defined]
+    secret = client.app.state.settings.media_hmac_secret  # type: ignore[attr-defined]
     assert MediaPresigner(secret).verify(body["media_ref"]).kind == "voice"

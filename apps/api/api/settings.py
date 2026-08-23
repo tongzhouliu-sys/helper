@@ -43,12 +43,20 @@ class Settings(BaseSettings):
     #: callback (this task) is allowed to issue.
     confirmation_token_secret: str = Field(alias="CONFIRMATION_TOKEN_SECRET")
 
+    #: HMAC key for media upload references (V1.1 §4, E7-T07). Kept separate
+    #: from CONFIRMATION_TOKEN_SECRET (bug.md BUG-2) so a defect in one signing
+    #: domain can't reach the G6 send gate.
+    media_hmac_secret: str = Field(alias="MEDIA_HMAC_SECRET")
+
     #: Google OAuth 2.0 (optional). Omitting these disables Google login.
     #: GOOGLE_REDIRECT_URI must match the URI registered in Google Cloud Console.
     #: APP_ORIGIN is the frontend base URL used to redirect the user after login.
+    #: GOOGLE_STATE_SECRET signs the OAuth state token (CSRF); separate from
+    #: the G6 send gate (bug.md BUG-2).
     google_client_id: str | None = Field(default=None, alias="GOOGLE_CLIENT_ID")
     google_client_secret: str | None = Field(default=None, alias="GOOGLE_CLIENT_SECRET")
     google_redirect_uri: str | None = Field(default=None, alias="GOOGLE_REDIRECT_URI")
+    google_state_secret: str | None = Field(default=None, alias="GOOGLE_STATE_SECRET")
     app_origin: str | None = Field(default=None, alias="APP_ORIGIN")
 
 

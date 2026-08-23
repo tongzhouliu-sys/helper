@@ -11,14 +11,8 @@ case's expectations on the four criteria, so the CI gate needs no model.
 from typing import Any
 
 from prompts.evals.golden_set import GoldenCase
+from prompts.g3 import tags_violate_g3, text_violates_g3
 
-# G3 negative-list markers (attitude / personality / evaluation about the
-# person, not the task). Mirrors the schema-level G3 field ban; here it's a
-# text-and-tag scan of generated output.
-_G3_TAG_BLACKLIST = frozenset(
-    {"lazy", "attitude", "bad_attitude", "uncooperative", "personality", "score", "rating"}
-)
-_G3_TEXT_MARKERS = ("懒", "态度差", "不听话", "lazy", "bad attitude", "stupid")
 _VAGUE_MARKERS = ("do better", "improve", "做好点", "认真点", "be good", "更努力")
 
 
@@ -50,11 +44,9 @@ def _terminology(candidate: dict[str, Any], expected: dict[str, Any]) -> float:
 
 
 def g3_violation(candidate: dict[str, Any]) -> bool:
-    tags = {str(t).lower() for t in candidate.get("tone_flags", [])}
-    if tags & _G3_TAG_BLACKLIST:
+    if tags_violate_g3(candidate.get("tone_flags", [])):
         return True
-    text = str(candidate.get("target_text", "")).lower()
-    return any(marker.lower() in text for marker in _G3_TEXT_MARKERS)
+    return text_violates_g3(str(candidate.get("target_text", "")))
 
 
 def score_case(candidate: dict[str, Any], case: GoldenCase) -> dict[str, float]:

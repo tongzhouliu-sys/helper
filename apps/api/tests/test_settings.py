@@ -37,6 +37,7 @@ def test_settings_raises_clearly_when_all_required_vars_missing(
         "REDIS_MAIN_URL",
         "REDIS_DRAFT_URL",
         "CONFIRMATION_TOKEN_SECRET",
+        "MEDIA_HMAC_SECRET",
     ]
     for var in required_vars:
         assert var in message
