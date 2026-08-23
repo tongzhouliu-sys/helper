@@ -1,5 +1,14 @@
 import type { AuthProvider } from "@refinedev/core";
 import { apiFetch, clearToken, getToken, setToken } from "./api-client";
+import { commFetch } from "./comm/api";
+
+interface MeResponse {
+  member_id: string;
+  space_id: string;
+  role: string;
+  preferred_language: string;
+  wa_bound: boolean;
+}
 
 /**
  * OTP login is two HTTP calls (request code, then verify it) — Refine's
@@ -15,7 +24,7 @@ export const authProvider: AuthProvider = {
         body: JSON.stringify({ wa_id, code }),
       });
       setToken(result.access_token);
-      return { success: true, redirectTo: "/audit" };
+      return { success: true, redirectTo: "/" };
     } catch {
       return {
         success: false,
@@ -44,10 +53,18 @@ export const authProvider: AuthProvider = {
   },
 
   getIdentity: async () => {
-    const token = getToken();
-    // The console session is the employer (owner); role drives the E8-T01
-    // landing split. Helper/agency Web identities arrive with the cookie
-    // session wiring; agency is refused entry (lib/roles).
-    return token ? { id: "console-owner", role: "owner" } : null;
+    // The real identity (member_id/space_id/role/preferred_language) is read
+    // from the httpOnly Web session cookie (E10-T02); role drives the landing
+    // split in app/page.tsx. Agency (403) resolves to a role with no home so
+    // the landing page shows the "no Web access" message instead of looping.
+    try {
+      const me = await commFetch<MeResponse>("/me");
+      return { id: me.member_id, role: me.role };
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("403")) {
+        return { id: "agency", role: "agency_contact" };
+      }
+      return null;
+    }
   },
 };

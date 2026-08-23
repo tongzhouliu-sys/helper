@@ -334,3 +334,60 @@ def test_thread_events_has_no_numeric_evaluation_or_last_seen_fields(
     for key in events[0]:
         assert not _NUMERIC_EVAL.search(key)
         assert key != "last_seen_at"
+
+
+def test_me_returns_identity_per_role(client: TestClient, seeded_owner: dict[str, object]) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    owner_me = client.get("/me")
+    assert owner_me.status_code == 200
+    owner_body = owner_me.json()
+    assert owner_body["role"] == "owner"
+    assert owner_body["preferred_language"] == "zh"
+    assert owner_body["wa_bound"] is True
+    assert owner_body["member_id"] == str(seeded_owner["owner_id"])
+
+    _login_helper(client, str(ids["helper1_wa"]))
+    helper_me = client.get("/me")
+    assert helper_me.status_code == 200
+    helper_body = helper_me.json()
+    assert helper_body["role"] == "helper"
+    assert helper_body["preferred_language"] == "en"
+
+    # G1: no last_seen_at in the identity response.
+    for key in helper_body:
+        assert key != "last_seen_at"
+
+
+def test_me_requires_session(client: TestClient, seeded_owner: dict[str, object]) -> None:
+    client.cookies.clear()
+    assert client.get("/me").status_code == 401
+
+
+def test_me_agency_has_no_web_identity(client: TestClient, seeded_owner: dict[str, object]) -> None:
+    space_id = seeded_owner["space_id"]
+    agency_id = uuid.uuid4()
+
+    async def _seed_agency_session() -> str:
+        async with client.app.state.db_engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO member (id, space_id, role, preferred_language, wa_id, status) "
+                    "VALUES (:id, :space_id, 'agency_contact', 'en', :wa, 'active')"
+                ),
+                {"id": agency_id, "space_id": space_id, "wa": f"wa-agency-{agency_id}"},
+            )
+        tokens = await create_web_session(
+            client.app.state.redis_main,
+            client.app.state.db_engine,
+            member_id=agency_id,
+            space_id=space_id,  # type: ignore[arg-type]
+        )
+        return tokens.access_token
+
+    access = client.portal.call(_seed_agency_session)
+    client.cookies.set("web_access", access, path="/")
+    assert client.get("/me").status_code == 403

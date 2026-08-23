@@ -8,19 +8,60 @@ helper-export job (E5-T05) as a self-service data-rights action (G4).
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from api.auth.csrf import require_csrf
 from api.auth.dependencies import get_current_web_member
 from api.auth.session import SessionData
+from api.repositories.tables import member as member_table
 
 router = APIRouter(prefix="/me", tags=["me"])
 
 #: worker.export.helper_export job name (duplicated across the api→worker
 #: boundary, same as routers/exports.py).
 _HELPER_EXPORT_JOB_NAME = "run_helper_export"
+
+
+class MeResponse(BaseModel):
+    member_id: str
+    space_id: str
+    role: str
+    preferred_language: str
+    wa_bound: bool
+
+
+@router.get("", response_model=MeResponse)
+async def me(request: Request, member: SessionData = Depends(get_current_web_member)) -> MeResponse:
+    """The requesting member's own identity (V1.1 §6.1): role drives the
+    landing split (owner→workbench, helper→PWA, agency refused), and
+    preferred_language / wa_bound inform the client. No last_seen_at (G1)."""
+    member_id = uuid.UUID(member["member_id"])
+    async with request.app.state.db_engine.connect() as conn:
+        row = (
+            await conn.execute(
+                select(
+                    member_table.c.role,
+                    member_table.c.preferred_language,
+                    member_table.c.wa_id,
+                ).where(member_table.c.id == member_id)
+            )
+        ).first()
+    if row is None:
+        raise HTTPException(status_code=401, detail="member not found")
+    role, preferred_language, wa_id = row[0], row[1], row[2]
+    if role == "agency_contact":
+        # Agency has no Web identity (V1.1 §6.1) — defensive even though the
+        # login path never issues an agency session.
+        raise HTTPException(status_code=403, detail="agency has no Web identity")
+    return MeResponse(
+        member_id=str(member_id),
+        space_id=member["space_id"],
+        role=role,
+        preferred_language=preferred_language,
+        wa_bound=wa_id is not None,
+    )
 
 
 class ConsensusItem(BaseModel):
