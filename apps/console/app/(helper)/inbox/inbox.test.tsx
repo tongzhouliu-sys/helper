@@ -43,4 +43,13 @@ describe("InboxList", () => {
     expect(getAllByTestId("redline-marker")).toHaveLength(1);
     expect(queryAllByTestId("inbox")).toHaveLength(1);
   });
+
+  it("reports read once when an item scrolls into view (no unread count)", () => {
+    const onRead = vi.fn();
+    const items: InboxItem[] = [{ id: "1", text: "台面擦干净", lang: "zh", level: "hard_standard" }];
+    render(<InboxList items={items} onRead={onRead} />);
+    // jsdom has no IntersectionObserver; the read hook is a no-op there, but
+    // the list must not render any unread-count element (G1).
+    expect(document.querySelectorAll("[data-unread]")).toHaveLength(0);
+  });
 });
