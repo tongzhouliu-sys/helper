@@ -25,6 +25,7 @@ from api.repositories.events import EventRepository
 from api.repositories.tables import event_content
 from api.repositories.tables import member as member_table
 from api.repositories.visibility import Viewer, ViewerContext
+from api.state.sediment import SedimentProposalReader
 
 router = APIRouter(prefix="/comm", tags=["comm-threads"])
 
@@ -72,6 +73,15 @@ class TaskRespondRequest(BaseModel):
 
 class ProposalRespondRequest(BaseModel):
     decision: Literal["accept", "revise", "ignore"]
+
+
+class ProposalView(BaseModel):
+    proposal_id: str
+    canonical_text: str
+    reason: str
+    level: str
+    layer: str
+    event_id: str
 
 
 async def _viewer(request: Request, member: SessionData) -> tuple[ViewerContext, str | None]:
@@ -294,6 +304,38 @@ async def respond_task(
     except NoActiveConfirmationTaskError:
         return {"status": "already_completed"}
     return {"status": "completed" if result["understood"] else "needs_followup", **result}
+
+
+@router.get("/proposals/current", response_model=ProposalView | None)
+async def current_proposal(
+    request: Request, member: SessionData = Depends(get_current_web_member)
+) -> ProposalView | None:
+    """The owner's current sediment proposal (V1.1 §6.2 todo, "一次一条").
+    Read-only over the redis-main keyspace the worker writes. None when no
+    proposal is outstanding. Helper/agency have no proposal todo."""
+    member_id = uuid.UUID(member["member_id"])
+    async with request.app.state.db_engine.connect() as conn:
+        role = (
+            (
+                await conn.execute(
+                    select(member_table.c.role).where(member_table.c.id == member_id)
+                )
+            ).first()
+        )[0]
+    if role != "owner":
+        raise HTTPException(status_code=403, detail="sediment proposals are owner-only")
+    found = await SedimentProposalReader(request.app.state.redis_main).get_current(member_id)
+    if found is None:
+        return None
+    proposal_id, payload = found
+    return ProposalView(
+        proposal_id=proposal_id,
+        canonical_text=payload["canonical_text"],
+        reason=payload["reason"],
+        level=payload["level"],
+        layer=payload["layer"],
+        event_id=payload["event_id"],
+    )
 
 
 @router.post(

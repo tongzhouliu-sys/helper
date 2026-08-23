@@ -3,6 +3,7 @@ perspective visibility, cross-channel idempotent task response, and the
 G1/G3 field hygiene of /me/consensus (V1.1 §4). Needs Postgres + fakeredis.
 """
 
+import json
 import re
 import uuid
 from typing import Any
@@ -391,3 +392,48 @@ def test_me_agency_has_no_web_identity(client: TestClient, seeded_owner: dict[st
     access = client.portal.call(_seed_agency_session)
     client.cookies.set("web_access", access, path="/")
     assert client.get("/me").status_code == 403
+
+
+def test_current_proposal_returns_none_when_no_proposal(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    resp = client.get("/comm/proposals/current")
+    assert resp.status_code == 200
+    assert resp.json() is None
+
+
+def test_current_proposal_returns_proposal_and_rejects_helper(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    owner_id = seeded_owner["owner_id"]
+    proposal_id = "proposal-1"
+    event_id = str(ids["eventA"])
+    payload = {
+        "space_id": str(seeded_owner["space_id"]),
+        "event_id": event_id,
+        "owner_member_id": str(owner_id),
+        "layer": "l2_standard",
+        "level": "hard_standard",
+        "canonical_text": "厨房台面每日擦拭",
+        "reason": "防止油渍堆积",
+    }
+
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    client.portal.call(redis.set, f"sediment_current:{owner_id}", proposal_id)
+    client.portal.call(redis.set, f"sediment_proposal:{proposal_id}", json.dumps(payload))
+
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    body = client.get("/comm/proposals/current").json()
+    assert body["proposal_id"] == proposal_id
+    assert body["canonical_text"] == "厨房台面每日擦拭"
+    assert body["level"] == "hard_standard"
+    assert body["layer"] == "l2_standard"
+    assert body["event_id"] == event_id
+
+    # Helper has no proposal todo.
+    _login_helper(client, str(ids["helper1_wa"]))
+    assert client.get("/comm/proposals/current").status_code == 403
