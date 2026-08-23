@@ -90,3 +90,42 @@ test("employer todo shows the sediment proposal and accepts it (publish flow)", 
   await page.getByRole("button", { name: "入库" }).click();
   await expect.poll(() => accepted).toMatchObject({ decision: "accept" });
 });
+
+test("draft review chips load referenced-entry details from the Web session endpoint", async ({
+  page,
+}) => {
+  await page.route("**/comm/drafts/current", (route) =>
+    route.fulfill({
+      json: {
+        draft_id: "d-1",
+        source_text: "厨房台面要擦",
+        target_text: "Wipe the counter",
+        event_type: "issue_request",
+        level: "hard_standard",
+        referenced_entries: ["entry-1"],
+      },
+    }),
+  );
+  await page.route("**/comm/entries?ids=entry-1", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "entry-1",
+          canonical_text: "厨房台面每日擦拭",
+          reason: "防止油渍堆积",
+          level: "hard_standard",
+          consensus_state: "informed",
+          confirmed_at: "2026-07-05T00:00:00Z",
+        },
+      ],
+    }),
+  );
+
+  await page.goto("/comm");
+  // The chip button renders from the entry detail; popover shows full text.
+  await expect(page.getByRole("button", { name: "厨房台面每日擦拭" })).toBeVisible();
+  await page.getByRole("button", { name: "厨房台面每日擦拭" }).click();
+  await expect(page.getByText("原因：防止油渍堆积")).toBeVisible();
+  await expect(page.getByText("对方共识：informed")).toBeVisible();
+  await expect(page.getByText("确认时间：2026-07-05T00:00:00Z")).toBeVisible();
+});

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { commApi, type CurrentDraft, type CurrentProposal, type EventView, type SummaryView } from "@/lib/comm/api";
+import { commApi, type CurrentDraft, type EntryDetail, type EventView, type SummaryView } from "@/lib/comm/api";
 import { useRealtime } from "@/lib/realtime/use-realtime";
 import { ComposePanel } from "./compose";
 import { DraftReviewPanel } from "./draft-review";
@@ -17,10 +17,29 @@ export default function CommWorkbenchPage() {
   const t = useTranslations("workbench");
   const [transcript, setTranscript] = useState<{ draftId: string; text: string } | null>(null);
   const [draft, setDraft] = useState<CurrentDraft | null>(null);
+  const [entries, setEntries] = useState<EntryDetail[]>([]);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [summaries, setSummaries] = useState<SummaryView[]>([]);
   const [questions, setQuestions] = useState<QuestionTodo[]>([]);
+
+  const refreshDraft = useCallback(() => {
+    commApi
+      .getCurrentDraft()
+      .then(setDraft)
+      .catch(() => setDraft(null));
+  }, []);
+
+  const refreshEntries = useCallback((d: CurrentDraft) => {
+    if (d.referenced_entries.length === 0) {
+      setEntries([]);
+      return;
+    }
+    commApi
+      .getEntryDetails(d.referenced_entries)
+      .then(setEntries)
+      .catch(() => setEntries([]));
+  }, []);
 
   const refreshTimeline = useCallback(() => {
     commApi
@@ -68,9 +87,14 @@ export default function CommWorkbenchPage() {
   }, []);
 
   useEffect(() => {
+    refreshDraft();
     refreshTimeline();
     refreshTodo();
-  }, [refreshTimeline, refreshTodo]);
+  }, [refreshDraft, refreshTimeline, refreshTodo]);
+
+  useEffect(() => {
+    if (draft) refreshEntries(draft);
+  }, [draft, refreshEntries]);
 
   useRealtime((event) => {
     if (event.type === "draft.transcript_ready") {
@@ -80,7 +104,7 @@ export default function CommWorkbenchPage() {
         .catch(() => undefined);
     }
     if (event.type === "draft.updated") {
-      commApi.getCurrentDraft().then(setDraft).catch(() => undefined);
+      refreshDraft();
     }
     if (event.type === "event.delivered") {
       refreshTimeline();
@@ -96,7 +120,15 @@ export default function CommWorkbenchPage() {
         <h1>{t("compose")}</h1>
         <ComposePanel transcript={transcript} />
         {draft && (
-          <DraftReviewPanel draft={draft} entries={[]} api={commApi} onDone={() => setDraft(null)} />
+          <DraftReviewPanel
+            draft={draft}
+            entries={entries}
+            api={commApi}
+            onDone={() => {
+              setDraft(null);
+              setEntries([]);
+            }}
+          />
         )}
       </section>
 

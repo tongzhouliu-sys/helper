@@ -58,23 +58,25 @@ export function DraftReviewPanel({ draft, entries, toneFlags = [], api, onDone }
         </div>
       </div>
 
-      <div data-testid="entry-chips" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {entries.map((entry) => (
-          <span key={entry.id} className="entry-chip">
-            <button type="button" onClick={() => setOpenChip(openChip === entry.id ? null : entry.id)}>
-              {entry.canonical_text}
-            </button>
-            {openChip === entry.id && (
-              <span role="dialog" className="entry-popover">
-                <strong>{entry.canonical_text}</strong>
-                <div>原因：{entry.reason}</div>
-                <div>对方共识：{entry.consensus_state ?? "—"}</div>
-                <div>确认时间：{entry.confirmed_at ?? "—"}</div>
-              </span>
-            )}
-          </span>
-        ))}
-      </div>
+      {entries.length > 0 && (
+        <div data-testid="entry-chips" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {entries.map((entry) => (
+            <span key={entry.id} className="entry-chip">
+              <button type="button" onClick={() => setOpenChip(openChip === entry.id ? null : entry.id)}>
+                {entry.canonical_text}
+              </button>
+              {openChip === entry.id && (
+                <span role="dialog" className="entry-popover">
+                  <strong>{entry.canonical_text}</strong>
+                  <div>原因：{entry.reason}</div>
+                  <div>对方共识：{entry.consensus_state ?? "—"}</div>
+                  <div>确认时间：{entry.confirmed_at ?? "—"}</div>
+                </span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
 
       <label>
         事件类型

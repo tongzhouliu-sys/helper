@@ -73,4 +73,11 @@ describe("DraftReviewPanel", () => {
     fireEvent.click(getByText("取消"));
     await waitFor(() => expect(api.deleteDraft).toHaveBeenCalledWith("d-1"));
   });
+
+  it("does not render an empty chips shell when there are no referenced entries", () => {
+    const { queryByTestId } = render(
+      <DraftReviewPanel draft={{ ...DRAFT, referenced_entries: [] }} entries={[]} api={stubApi()} />,
+    );
+    expect(queryByTestId("entry-chips")).toBeNull();
+  });
 });
