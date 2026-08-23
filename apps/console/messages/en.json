@@ -169,7 +169,15 @@
     },
     "space": {
       "title": "Space config",
-      "empty": "Page skeleton — the full form lands with a later task."
+      "empty": "Page skeleton — the full form lands with a later task.",
+      "canonicalLanguage": "Canonical language",
+      "canonicalLanguageHint": "Default language for new entries.",
+      "languageSet": "Language set",
+      "languageSetHint": "Languages available in member UIs; tick to enable.",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Save failed, please retry.",
+      "loadFailed": "Failed to load space config, please retry."
     },
     "members": {
       "title": "Member binding",

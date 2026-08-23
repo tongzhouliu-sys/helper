@@ -169,7 +169,15 @@
     },
     "space": {
       "title": "空间配置",
-      "empty": "页面骨架，具体表单待后续任务实现。"
+      "empty": "页面骨架，具体表单待后续任务实现。",
+      "canonicalLanguage": "规范语言",
+      "canonicalLanguageHint": "新条目的默认书写语言。",
+      "languageSet": "语言集",
+      "languageSetHint": "成员界面可用的语言；勾选以启用。",
+      "save": "保存",
+      "saved": "已保存。",
+      "saveFailed": "保存失败，请重试。",
+      "loadFailed": "空间配置加载失败，请重试。"
     },
     "members": {
       "title": "成员绑定",

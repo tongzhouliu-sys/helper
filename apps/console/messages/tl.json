@@ -169,7 +169,15 @@
     },
     "space": {
       "title": "Config ng espasyo",
-      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task."
+      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task.",
+      "canonicalLanguage": "Wikang kanonikal",
+      "canonicalLanguageHint": "Default na wika para sa mga bagong entry.",
+      "languageSet": "Set ng wika",
+      "languageSetHint": "Mga wikang magagamit sa UI ng miyembro; lagyan ng tsek para paganahin.",
+      "save": "I-save",
+      "saved": "Na-save.",
+      "saveFailed": "Nabigo ang pag-save, subukan muli.",
+      "loadFailed": "Nabigo ang pag-load ng config ng espasyo, subukan muli."
     },
     "members": {
       "title": "Pagbubuklod ng miyembro",

@@ -169,7 +169,15 @@
     },
     "space": {
       "title": "Konfigurasi ruang",
-      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya."
+      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya.",
+      "canonicalLanguage": "Bahasa kanonik",
+      "canonicalLanguageHint": "Bahasa default untuk entri baru.",
+      "languageSet": "Set bahasa",
+      "languageSetHint": "Bahasa yang tersedia di UI anggota; centang untuk mengaktifkan.",
+      "save": "Simpan",
+      "saved": "Tersimpan.",
+      "saveFailed": "Gagal menyimpan, coba lagi.",
+      "loadFailed": "Gagal memuat konfigurasi ruang, coba lagi."
     },
     "members": {
       "title": "Ikatan anggota",
