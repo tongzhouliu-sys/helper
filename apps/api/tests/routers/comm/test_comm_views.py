@@ -489,3 +489,92 @@ def test_entries_has_no_numeric_evaluation_fields(
     for key in body[0]:
         assert not _NUMERIC_EVAL.search(key)
         assert key != "last_seen_at"
+
+
+def test_me_export_enqueues_with_helper_member_id(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    """E10-T10 regression: the job must receive helper_member_id (not
+    member_id), or arq rejects the call and the export never runs."""
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    _login_helper(client, str(ids["helper1_wa"]))
+
+    resp = client.post("/me/export", headers=_csrf(client))
+    assert resp.status_code == 202
+    assert resp.json() == {"status": "export_enqueued"}
+    client.app.state.arq_pool.enqueue_job.assert_awaited_with(  # type: ignore[attr-defined]
+        "run_helper_export",
+        space_id=str(seeded_owner["space_id"]),
+        helper_member_id=str(ids["helper1"]),
+    )
+
+
+def test_me_export_state_reflects_completed_pack(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    _login_helper(client, str(ids["helper1_wa"]))
+
+    # No export yet.
+    body = client.get("/me/export").json()
+    assert body["status"] == "never"
+
+    # Worker job wrote refs into Redis (key mirrors the worker convention).
+    key = f"exports:helper:{ids['helper1']}"
+    client.portal.call(
+        redis.set,
+        key,
+        json.dumps(
+            {
+                "json_ref": "/tmp/household-exports/exports/helper/x.json",
+                "pdf_ref": "/tmp/household-exports/exports/helper/x.pdf",
+                "exported_at": "2026-07-05T00:00:00+00:00",
+            }
+        ),
+    )
+    body = client.get("/me/export").json()
+    assert body["status"] == "ready"
+    assert body["pdf_ref"] == "/tmp/household-exports/exports/helper/x.pdf"
+    assert body["exported_at"] == "2026-07-05T00:00:00Z"
+    # G1 hygiene on the export-state surface too.
+    for key_ in body:
+        assert not _NUMERIC_EVAL.search(key_)
+        assert key_ != "last_seen_at"
+
+
+def test_me_export_download_serves_pdf(
+    client: TestClient, seeded_owner: dict[str, object], tmp_path: Any
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    pdf = tmp_path / "pack.pdf"
+    pdf.write_bytes(b"%PDF-1.4 test pack")
+    _login_helper(client, str(ids["helper1_wa"]))
+
+    client.portal.call(
+        redis.set,
+        f"exports:helper:{ids['helper1']}",
+        json.dumps(
+            {
+                "json_ref": str(tmp_path / "pack.json"),
+                "pdf_ref": str(pdf),
+                "exported_at": "2026-07-05T00:00:00+00:00",
+            }
+        ),
+    )
+    resp = client.get("/me/export/download")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.content == b"%PDF-1.4 test pack"
+
+    # Without a pack the download 404s.
+    redis = client.app.state.redis_main  # type: ignore[attr-defined]
+    client.portal.call(redis.delete, f"exports:helper:{ids['helper1']}")
+    assert client.get("/me/export/download").status_code == 404

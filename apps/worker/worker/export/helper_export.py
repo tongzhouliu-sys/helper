@@ -4,14 +4,20 @@ events, their consensus rows, and the episodes' summaries — into a JSON +
 PDF pack stored via the StorageProvider. G4's "employee can obtain their
 own related records" leg; archival + write-rejection is the DB trigger's
 job (E1-T04), this is the read/export side.
+
+The produced export_refs are recorded in Redis (exports:helper:{member_id})
+so the API's self-service GET /me/export can report status and serve the
+artifact without a dedicated DB table (§6.3, E10-T10).
 """
 
 import json
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from html import escape
 from typing import Any
 from uuid import UUID
 
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -26,6 +32,33 @@ from worker.tables import (
 
 _JSON_CONTENT_TYPE = "application/json"
 _PDF_CONTENT_TYPE = "application/pdf"
+
+#: Redis key holding the helper's latest export pack refs (worker writes,
+#: API /me/export reads). Long enough to keep a downloaded artifact usable
+#: across the month, cleared by re-export overwriting the key.
+EXPORT_STATE_TTL_SECONDS = 60 * 60 * 24 * 30
+_EXPORT_STATE_PREFIX = "exports:helper:"
+
+
+def export_state_key(member_id: str) -> str:
+    return f"{_EXPORT_STATE_PREFIX}{member_id}"
+
+
+async def save_export_state(
+    redis_main: Redis, *, member_id: str, json_ref: str, pdf_ref: str
+) -> None:
+    """Record the latest pack's refs so the API can report/download it."""
+    await redis_main.set(
+        export_state_key(member_id),
+        json.dumps(
+            {
+                "json_ref": json_ref,
+                "pdf_ref": pdf_ref,
+                "exported_at": datetime.now(UTC).isoformat(),
+            }
+        ),
+        ex=EXPORT_STATE_TTL_SECONDS,
+    )
 
 
 def _jsonable(row: Any) -> dict[str, Any]:
@@ -143,10 +176,17 @@ HELPER_EXPORT_JOB_NAME = "run_helper_export"
 
 async def run_helper_export(ctx: dict[str, Any], *, space_id: str, helper_member_id: str) -> None:
     """arq entrypoint (name == HELPER_EXPORT_JOB_NAME): the console enqueues
-    this to produce a helper's export pack."""
-    await export_helper_records(
+    this to produce a helper's export pack; the refs are recorded in Redis
+    for the API's /me/export status + download (E10-T10)."""
+    refs = await export_helper_records(
         ctx["db_engine"],
         ctx["storage"],
         space_id=UUID(space_id),
         helper_member_id=UUID(helper_member_id),
+    )
+    await save_export_state(
+        ctx["redis"],
+        member_id=str(helper_member_id),
+        json_ref=refs["json_ref"],
+        pdf_ref=refs["pdf_ref"],
     )

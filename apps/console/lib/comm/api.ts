@@ -123,6 +123,13 @@ export interface ConsensusItem {
   confirmed_at: string | null;
 }
 
+export interface ExportState {
+  status: "ready" | "pending" | "never";
+  json_ref?: string | null;
+  pdf_ref?: string | null;
+  exported_at?: string | null;
+}
+
 export interface EntryDetail {
   id: string;
   canonical_text: string;
@@ -146,6 +153,8 @@ export interface CommApi {
   getEntryDetails(ids: string[]): Promise<EntryDetail[]>;
   getMyConsensus(): Promise<ConsensusItem[]>;
   requestMyExport(): Promise<{ status: string }>;
+  getMyExportState(): Promise<ExportState>;
+  exportDownloadUrl(): string;
   createPushSubscription(body: PushSubscriptionBody): Promise<{ id: string }>;
   deletePushSubscription(id: string): Promise<void>;
   createTextDraft(text: string, eventType: EventType): Promise<{ draft_id: string }>;
@@ -181,6 +190,8 @@ export const commApi: CommApi = {
     commFetch(`/comm/entries?${ids.map((id) => `ids=${encodeURIComponent(id)}`).join("&")}`),
   getMyConsensus: () => commFetch("/me/consensus"),
   requestMyExport: () => commFetch("/me/export", { method: "POST" }),
+  getMyExportState: () => commFetch("/me/export"),
+  exportDownloadUrl: () => `${API_BASE_URL}/me/export/download`,
   createPushSubscription: (body) =>
     commFetch("/push/subscriptions", { method: "POST", body: JSON.stringify(body) }),
   deletePushSubscription: (id) =>

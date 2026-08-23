@@ -9,6 +9,7 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import fakeredis
 import psycopg
 import pytest
 import pytest_asyncio
@@ -16,7 +17,12 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
-from worker.export.helper_export import build_helper_export_data, export_helper_records
+from worker.export.helper_export import (
+    build_helper_export_data,
+    export_helper_records,
+    export_state_key,
+    run_helper_export,
+)
 from worker.export.storage import LocalStorage
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -154,6 +160,37 @@ async def test_export_helper_records_stores_json_and_pdf(
     assert payload["helper_member_id"] == str(seeded["helper_id"])
     assert len(payload["communication_events"]) == 1
     assert Path(refs["pdf_ref"]).read_bytes() == b"%PDF-1.4 stub"
+
+
+async def test_run_helper_export_records_state_in_redis(
+    migrated_engine: AsyncEngine,
+    seeded: dict,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """E10-T10: the job records the pack refs in Redis so the API's
+    /me/export can report status and serve the download."""
+    import worker.export.helper_export as mod
+
+    monkeypatch.setattr(mod, "render_pdf", lambda _html: b"%PDF-1.4 stub")
+    redis = fakeredis.FakeAsyncRedis()
+    ctx: dict = {
+        "db_engine": migrated_engine,
+        "storage": LocalStorage(tmp_path),
+        "redis": redis,
+    }
+    await run_helper_export(
+        ctx,
+        space_id=str(seeded["space_id"]),
+        helper_member_id=str(seeded["helper_id"]),
+    )
+    raw = await redis.get(export_state_key(str(seeded["helper_id"])))
+    assert raw is not None
+    state = json.loads(raw)
+    assert state["json_ref"].endswith(".json")
+    assert state["pdf_ref"].endswith(".pdf")
+    assert "exported_at" in state
+    assert Path(state["json_ref"]).is_file()
 
 
 async def test_archived_episode_rejects_related_write(

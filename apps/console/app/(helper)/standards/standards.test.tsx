@@ -35,6 +35,8 @@ describe("RecordsPanel", () => {
   it("self-export request triggers the export job", async () => {
     const api = {
       requestMyExport: vi.fn().mockResolvedValue({ status: "export_enqueued" }),
+      getMyExportState: vi.fn().mockResolvedValue({ status: "never" }),
+      exportDownloadUrl: () => "",
     } as unknown as CommApi;
     const { getByText } = render(<RecordsPanel records={[]} api={api} />);
     fireEvent.click(getByText("申请导出我的记录"));

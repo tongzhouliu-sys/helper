@@ -1082,7 +1082,7 @@
 - **验收标准**：页面数据与谓词层返回一致断言；导出触发 job（打桩断言）；无评价类元素。
 - **待确认（裁定已定，2026-08-23）**：复核发现两件事——(1) `routers/exports.py` 与 `routers/comm/me.py` 的导出 job 都只返回 `{status}` 且 `helper_export.run_helper_export` 签名是 `(space_id, helper_member_id)`，而 `me.py::my_export` 却传 `member_id=`（**参数名不匹配，当前触发即 job 报错**，真实 bug）；(2) helper 导出物写入 `exports/helper/{id}.json|.pdf` 但无任何查询/下载端点。**裁定**：新增 `GET /me/export`（返回最近一次导出包状态 + 下载引用）与 `GET /me/export/download`（返回打包文件），helper 自服务闭环；`my_export` 的 `member_id=` 改为 `helper_member_id=`（修复 bug）。控制台 `POST /export/helper/{id}` 侧状态查询留待 T13 依需补齐，本 Task 只做雇员自服务侧。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (待 commit)
 
 ---
 
