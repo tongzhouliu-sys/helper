@@ -861,7 +861,7 @@
 - **涉及目录**：`apps/console/app/globals.css`
 - **验收标准**：globals.css 无任何写死 hex（除变量定义本身）；暗色分支变量齐备；Geist 字体实际生效；`npm run build` 通过。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -872,7 +872,7 @@
 - **涉及目录**：`apps/console/messages/`
 - **验收标准**：四语缺键检查为零（四语构建通过）；`useTranslations("admin.*")` 可读取；无评价性措辞（G3 文案审查）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -883,7 +883,7 @@
 - **涉及目录**：`apps/console/app/components/ui/`
 - **验收标准**：每个组件渲染正确且内部零写死色值（全走 `var(--…)`）；亮暗两套下对比度可读；键盘焦点可见。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -894,7 +894,7 @@
 - **涉及目录**：`apps/console/app/components/console-shell.tsx`、`console-shell.module.css`
 - **验收标准**：7 项导航渲染正确且 URL 不变；激活态清晰可见；`lib/helper/nav.test.ts` 不回归；窄屏侧栏不破版。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -905,7 +905,7 @@
 - **涉及目录**：`apps/console/app/(admin)/audit/`
 - **验收标准**：启动 `npm run dev` 用 playwright 截图核对（层级/对齐/三态/亮暗）；自评（收敛大胆到一处、删一处多余、移动端不破版、焦点可见、reduced-motion 生效）；**用户 PASS 门：此页验收通过前，不进入 E9-T06 及之后任务。**
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -916,7 +916,7 @@
 - **涉及目录**：`apps/console/app/(admin)/fkb-entries/`
 - **验收标准**：既有 edit/publish/revise/retire/import 全流程功能不变（对接真实 API 演练）；`headerRow` 不重复定义；窄屏不破版；无新增统计元素。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -927,7 +927,7 @@
 - **涉及目录**：`apps/console/app/(admin)/fkb-translations/`、`apps/console/app/(admin)/consensus/`
 - **验收标准**：矩阵渲染与 API 数据一致；冻结态提示可读；无任何统计/数值型评价元素（7.3 边界断言）。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -938,7 +938,7 @@
 - **涉及目录**：`apps/console/app/(admin)/summaries/`、`apps/console/app/(admin)/space/`、`apps/console/app/(admin)/members/`
 - **验收标准**：控制台七页 + 四子页风格一致；全站文案动作名统一；窄屏不破版；`npm run test`（vitest）绿色、console build 纳入 CI 且绿。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
@@ -949,7 +949,7 @@
 - **涉及目录**：`apps/console/app/(admin)/settings/wa-binding/`
 - **验收标准**：视觉与现状一致，仅色值来源 token 化；绑定流程功能不变。
 - **状态**：
-  - [ ] 未完成
+  - [x] 已完成 (2d4e8f0)
 
 ---
 
