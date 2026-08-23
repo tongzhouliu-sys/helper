@@ -46,7 +46,8 @@
       "revise": "I-rebisa",
       "retire": "I-retiro",
       "back": "← Bumalik",
-      "empty": "Walang tala."
+      "empty": "Walang tala.",
+      "retry": "Subukan muli"
     },
     "status": {
       "proposed": "Iminungkahi",
@@ -167,7 +168,11 @@
       "actions": "Mga aksyon",
       "generate": "Gumawa ng export",
       "scheduled": " naka-iskedyul ✓",
-      "empty": "Walang miyembrong katulong."
+      "empty": "Walang miyembrong katulong.",
+      "ready": "Handa nang i-download",
+      "pending": "Pinoproseso",
+      "never": "Hindi nagawa",
+      "download": "I-download"
     },
     "space": {
       "title": "Config ng espasyo",
@@ -199,6 +204,36 @@
       "inviteSubmit": "Mag-imbita",
       "inviteError": "Nabigo ang imbitasyon, subukan muli.",
       "loadFailed": "Nabigo ang pag-load ng mga miyembro, subukan muli."
+    },
+    "waBinding": {
+      "title": "Itali ang WhatsApp",
+      "subtitle": "Tumanggap ng mga mensahe sa WhatsApp kapag nakatali (opsyonal)",
+      "statusLabel": "Kasalukuyang katayuan ng binding",
+      "bound": "Nakatali",
+      "notBound": "Hindi nakatali",
+      "boundHint": "Naka-link ang iyong numero ng WhatsApp. Nananatiling pangunahing channel ang Web; backup ang WhatsApp.",
+      "unboundHint": "Kapag nakatali, makapaghahatid ang system ng mga mensahe sa WhatsApp sa numerong ito (opsyonal).",
+      "back": "← Bumalik sa console",
+      "phone": "Numero ng WhatsApp (may country code)",
+      "phonePlaceholder": "6591234567",
+      "sendCode": "Magpadala ng code",
+      "sending": "Ipinapadala…",
+      "codeHint": "Isang 6-digit verification code ang ipapadala sa numerong ito sa pamamagitan ng WhatsApp.",
+      "sentNotice": "Naipadala ang code sa WhatsApp:",
+      "code": "6-digit code",
+      "codePlaceholder": "123456",
+      "confirm": "Kumpirmahin ang binding",
+      "verifying": "Bine-verify…",
+      "reenter": "← Muling ilagay ang numero",
+      "boundSuccess": "Matagumpay ang binding!",
+      "skipNote": "Opsyonal ang binding sa WhatsApp; magagamit mo ang buong Web console kahit wala nito.",
+      "loadFailed": "Nabigo ang pag-load ng katayuan ng binding.",
+      "loadingState": "Naglo-load…",
+      "conflictError": "Ang numerong WhatsApp na ito ay naka-link na sa ibang account.",
+      "rateLimitedError": "Masyadong maraming kahilingan, subukan muli mamaya.",
+      "sendFailedError": "Nabigong magpadala, suriin ang format ng numero at subukan muli.",
+      "badCodeError": "Mali o nag-expire na code, humingi ng bago.",
+      "bindFailedError": "Nabigo ang binding, subukan muli."
     }
   }
 }

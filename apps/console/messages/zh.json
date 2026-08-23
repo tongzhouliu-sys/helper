@@ -46,7 +46,8 @@
       "revise": "修订",
       "retire": "停用",
       "back": "← 返回",
-      "empty": "暂无记录。"
+      "empty": "暂无记录。",
+      "retry": "重试"
     },
     "status": {
       "proposed": "待发布",
@@ -167,7 +168,11 @@
       "actions": "操作",
       "generate": "生成导出包",
       "scheduled": " 已排程 ✓",
-      "empty": "暂无雇员成员。"
+      "empty": "暂无雇员成员。",
+      "ready": "可下载",
+      "pending": "处理中",
+      "never": "未生成",
+      "download": "下载"
     },
     "space": {
       "title": "空间配置",
@@ -199,6 +204,36 @@
       "inviteSubmit": "邀请",
       "inviteError": "邀请失败，请重试。",
       "loadFailed": "成员列表加载失败，请重试。"
+    },
+    "waBinding": {
+      "title": "绑定 WhatsApp",
+      "subtitle": "绑定后，您可以通过 WhatsApp 接收消息（可选）",
+      "statusLabel": "当前绑定状态",
+      "bound": "已绑定",
+      "notBound": "未绑定",
+      "boundHint": "您的 WhatsApp 号码已与账号关联。系统以 Web 为主要渠道，WhatsApp 作为备用。",
+      "unboundHint": "绑定后，系统可向该号码发送 WhatsApp 消息（可选）。",
+      "back": "← 返回控制台",
+      "phone": "WhatsApp 号码（含国际区号）",
+      "phonePlaceholder": "6591234567",
+      "sendCode": "发送验证码",
+      "sending": "发送中…",
+      "codeHint": "系统将向该号码发送一条 6 位数验证码 WhatsApp 消息。",
+      "sentNotice": "验证码已发送至 WhatsApp：",
+      "code": "6 位验证码",
+      "codePlaceholder": "123456",
+      "confirm": "确认绑定",
+      "verifying": "验证中…",
+      "reenter": "← 重新输入号码",
+      "boundSuccess": "绑定成功！",
+      "skipNote": "WhatsApp 绑定为可选功能，跳过后仍可完整使用 Web 控制台的所有功能。",
+      "loadFailed": "绑定状态加载失败。",
+      "loadingState": "加载中…",
+      "conflictError": "该 WhatsApp 号码已被其他账号绑定。",
+      "rateLimitedError": "请求过于频繁，请稍后再试。",
+      "sendFailedError": "发送失败，请检查号码格式后重试。",
+      "badCodeError": "验证码错误或已过期，请重新获取。",
+      "bindFailedError": "绑定失败，请重试。"
     }
   }
 }

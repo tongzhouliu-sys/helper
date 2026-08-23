@@ -1,27 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { ConsoleShell, shellStyles } from "@/app/components/console-shell";
+import { Button } from "@/app/components/ui/button";
+import { Input } from "@/app/components/ui/form-controls";
+import { StatusPill } from "@/app/components/ui/status-pill";
+import { ErrorState, LoadingState } from "@/app/components/ui/state-view";
 import { apiFetch } from "@/lib/api-client";
 
 type Step = "input-phone" | "enter-otp" | "success";
 
+interface MeResponse {
+  member_id: string;
+  space_id: string;
+  role: string;
+  preferred_language: string;
+  wa_bound: boolean;
+}
+
 /**
- * WhatsApp Binding page (/settings/wa-binding).
+ * WhatsApp Binding page (/settings/wa-binding, E10-T13).
  *
- * Allows Google-authenticated users to optionally link their WhatsApp number.
- * Once linked, the worker can deliver messages over WhatsApp as a secondary
- * channel (web remains primary for Google users).
+ * Optional: link a WhatsApp number to the Google-authenticated console
+ * account. Once linked, the worker can deliver messages over WhatsApp as a
+ * secondary channel (web stays primary).
  *
  * Two-step flow:
  *  1. Enter WhatsApp number → POST /auth/wa-binding/request (sends OTP via WA)
  *  2. Enter OTP             → POST /auth/wa-binding/confirm  (persists binding)
+ *
+ * Wrapped in ConsoleShell so the page is behind Authenticated (previously it
+ * floated outside the auth shell and an anonymous visitor saw the raw form).
  */
 export default function WaBindingPage() {
+  const t = useTranslations("admin.waBinding");
   const [step, setStep] = useState<Step>("input-phone");
   const [waId, setWaId] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [meStatus, setMeStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  const loadMe = useCallback(() => {
+    apiFetch<MeResponse>("/me")
+      .then((identity) => {
+        setMe(identity);
+        setMeStatus("ready");
+      })
+      .catch(() => setMeStatus("error"));
+  }, []);
+
+  useEffect(() => {
+    loadMe();
+  }, [loadMe]);
 
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
@@ -36,11 +71,11 @@ export default function WaBindingPage() {
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
       if (status === 409) {
-        setError("该 WhatsApp 号码已被其他账号绑定。");
+        setError(t("conflictError"));
       } else if (status === 429) {
-        setError("请求过于频繁，请稍后再试。");
+        setError(t("rateLimitedError"));
       } else {
-        setError("发送失败，请检查号码格式后重试。");
+        setError(t("sendFailedError"));
       }
     } finally {
       setLoading(false);
@@ -57,115 +92,131 @@ export default function WaBindingPage() {
         body: JSON.stringify({ wa_id: waId, code }),
       });
       setStep("success");
+      setMe((prev) => (prev ? { ...prev, wa_bound: true } : prev));
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
       if (status === 401) {
-        setError("验证码错误或已过期，请重新获取。");
+        setError(t("badCodeError"));
       } else if (status === 409) {
-        setError("号码冲突，请重新开始绑定流程。");
+        setError(t("conflictError"));
       } else {
-        setError("绑定失败，请重试。");
+        setError(t("bindFailedError"));
       }
     } finally {
       setLoading(false);
     }
   }
 
-  return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <div style={styles.header}>
-          <WaIcon />
-          <div>
-            <h1 style={styles.title}>绑定 WhatsApp</h1>
-            <p style={styles.subtitle}>
-              绑定后，您可以通过 WhatsApp 接收消息（可选）
-            </p>
-          </div>
-        </div>
+  const bound = me?.wa_bound ?? false;
 
-        {/* ── Success ─────────────────────────────────────────────────── */}
-        {step === "success" && (
-          <div style={styles.successBox}>
-            <span style={styles.successIcon}>✓</span>
+  return (
+    <ConsoleShell>
+      <h1 className={shellStyles.title}>{t("title")}</h1>
+      <p>
+        <Link href="/summaries">{t("back")}</Link>
+      </p>
+
+      {meStatus === "loading" && <LoadingState label={t("loadingState")} />}
+      {meStatus === "error" && <ErrorState label={t("loadFailed")} onRetry={loadMe} />}
+
+      {meStatus === "ready" && (
+        <div style={styles.card}>
+          <div style={styles.header}>
+            <WaIcon />
             <div>
-              <p style={styles.successTitle}>绑定成功！</p>
-              <p style={styles.successText}>
-                WhatsApp 号码 <strong>{waId}</strong> 已与您的账号关联。
-                系统将继续以 Web 为主要渠道，WhatsApp 作为备用。
-              </p>
+              <h1 style={styles.title}>{t("title")}</h1>
+              <p style={styles.subtitle}>{t("subtitle")}</p>
             </div>
           </div>
-        )}
 
-        {/* ── Step 1: Enter phone ─────────────────────────────────────── */}
-        {step === "input-phone" && (
-          <form onSubmit={handleRequestOtp} style={styles.form}>
-            <label style={styles.label}>
-              WhatsApp 号码（含国际区号）
-              <input
-                style={styles.input}
-                type="tel"
-                value={waId}
-                onChange={(e) => setWaId(e.target.value)}
-                placeholder="6591234567"
-                required
-                disabled={loading}
-              />
-            </label>
-            <p style={styles.hint}>
-              系统将向该号码发送一条 6 位数验证码 WhatsApp 消息。
-            </p>
-            <button type="submit" disabled={loading} style={styles.primaryBtn}>
-              {loading ? "发送中…" : "发送验证码"}
-            </button>
-          </form>
-        )}
-
-        {/* ── Step 2: Enter OTP ───────────────────────────────────────── */}
-        {step === "enter-otp" && (
-          <form onSubmit={handleConfirm} style={styles.form}>
-            <p style={styles.sentNotice}>
-              验证码已发送至 WhatsApp：<strong>{waId}</strong>
-            </p>
-            <label style={styles.label}>
-              6 位验证码
-              <input
-                style={styles.input}
-                type="text"
-                inputMode="numeric"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="123456"
-                maxLength={6}
-                required
-                disabled={loading}
-              />
-            </label>
-            <button type="submit" disabled={loading} style={styles.primaryBtn}>
-              {loading ? "验证中…" : "确认绑定"}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setStep("input-phone"); setCode(""); setError(null); }}
-              style={styles.linkBtn}
-              disabled={loading}
-            >
-              ← 重新输入号码
-            </button>
-          </form>
-        )}
-
-        {error && <p style={styles.errorBox}>{error}</p>}
-
-        {/* ── Skip note ───────────────────────────────────────────────── */}
-        {step !== "success" && (
-          <p style={styles.skipNote}>
-            WhatsApp 绑定为可选功能，跳过后仍可完整使用 Web 控制台的所有功能。
+          <p style={styles.statusRow}>
+            {t("statusLabel")}:{" "}
+            {bound ? <StatusPill tone="success">{t("bound")}</StatusPill> : <StatusPill tone="muted">{t("notBound")}</StatusPill>}
           </p>
-        )}
-      </div>
-    </div>
+          <p style={styles.hint}>{bound ? t("boundHint") : t("unboundHint")}</p>
+
+          {/* ── Success ─────────────────────────────────────────────────── */}
+          {step === "success" && (
+            <div style={styles.successBox}>
+              <span style={styles.successIcon}>✓</span>
+              <div>
+                <p style={styles.successTitle}>{t("boundSuccess")}</p>
+                <p style={styles.successText}>{t("boundHint")}</p>
+              </div>
+            </div>
+          )}
+
+          {/* ── Step 1: Enter phone ─────────────────────────────────────── */}
+          {step === "input-phone" && !bound && (
+            <form onSubmit={handleRequestOtp} style={styles.form}>
+              <label style={styles.label}>
+                {t("phone")}
+                <Input
+                  type="tel"
+                  value={waId}
+                  onChange={(e) => setWaId(e.target.value)}
+                  placeholder={t("phonePlaceholder")}
+                  required
+                  disabled={loading}
+                  data-testid="wa-phone"
+                />
+              </label>
+              <p style={styles.hint}>{t("codeHint")}</p>
+              <div>
+                <Button variant="primary" type="submit" disabled={loading} data-testid="wa-send-code">
+                  {loading ? t("sending") : t("sendCode")}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* ── Step 2: Enter OTP ───────────────────────────────────────── */}
+          {step === "enter-otp" && !bound && (
+            <form onSubmit={handleConfirm} style={styles.form}>
+              <p style={styles.sentNotice}>
+                {t("sentNotice")} <strong>{waId}</strong>
+              </p>
+              <label style={styles.label}>
+                {t("code")}
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder={t("codePlaceholder")}
+                  maxLength={6}
+                  required
+                  disabled={loading}
+                  data-testid="wa-code"
+                />
+              </label>
+              <div>
+                <Button variant="primary" type="submit" disabled={loading} data-testid="wa-confirm">
+                  {loading ? t("verifying") : t("confirm")}
+                </Button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("input-phone");
+                  setCode("");
+                  setError(null);
+                }}
+                style={styles.linkBtn}
+                disabled={loading}
+              >
+                {t("reenter")}
+              </button>
+            </form>
+          )}
+
+          {error && <p style={styles.errorBox} role="alert">{error}</p>}
+
+          {/* ── Skip note ───────────────────────────────────────────────── */}
+          {step !== "success" && <p style={styles.skipNote}>{t("skipNote")}</p>}
+        </div>
+      )}
+    </ConsoleShell>
   );
 }
 
@@ -182,17 +233,13 @@ function WaIcon() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: {
-    padding: "2rem",
-    maxWidth: "560px",
-    margin: "0 auto",
-  },
   card: {
     background: "var(--surface)",
     borderRadius: "var(--radius-lg)",
     border: "1px solid var(--border)",
     padding: "2rem",
     boxShadow: "var(--shadow-sm)",
+    maxWidth: "560px",
   },
   header: {
     display: "flex",
@@ -202,6 +249,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   title: { fontSize: "1.2rem", fontWeight: 700, color: "var(--foreground)", margin: 0 },
   subtitle: { fontSize: "0.85rem", color: "var(--muted-foreground)", marginTop: "0.25rem" },
+  statusRow: { fontSize: "0.9rem", display: "flex", alignItems: "center", gap: "0.5rem" },
   form: { display: "flex", flexDirection: "column", gap: "1rem" },
   label: {
     fontSize: "0.875rem",
@@ -211,27 +259,8 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: "column",
     gap: "0.4rem",
   },
-  input: {
-    padding: "0.6rem 0.875rem",
-    borderRadius: "var(--radius-lg)",
-    border: "1px solid var(--border-strong)",
-    fontSize: "1rem",
-    outline: "none",
-    color: "var(--foreground)",
-    background: "var(--surface)",
-  },
   hint: { fontSize: "0.8rem", color: "var(--muted-foreground)", margin: 0 },
   sentNotice: { fontSize: "0.875rem", color: "var(--foreground)" },
-  primaryBtn: {
-    padding: "0.7rem 1rem",
-    borderRadius: "var(--radius-lg)",
-    border: "none",
-    background: "var(--wa-brand)",
-    color: "var(--wa-brand-foreground)",
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    cursor: "pointer",
-  },
   linkBtn: {
     background: "none",
     border: "none",

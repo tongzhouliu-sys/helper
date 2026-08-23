@@ -46,7 +46,8 @@
       "revise": "Revise",
       "retire": "Retire",
       "back": "← Back",
-      "empty": "No records."
+      "empty": "No records.",
+      "retry": "Retry"
     },
     "status": {
       "proposed": "Proposed",
@@ -167,7 +168,11 @@
       "actions": "Actions",
       "generate": "Generate export",
       "scheduled": " scheduled ✓",
-      "empty": "No helper members."
+      "empty": "No helper members.",
+      "ready": "Ready to download",
+      "pending": "Processing",
+      "never": "Not generated",
+      "download": "Download"
     },
     "space": {
       "title": "Space config",
@@ -199,6 +204,36 @@
       "inviteSubmit": "Invite",
       "inviteError": "Invite failed, please retry.",
       "loadFailed": "Failed to load members, please retry."
+    },
+    "waBinding": {
+      "title": "Bind WhatsApp",
+      "subtitle": "Receive messages over WhatsApp once bound (optional)",
+      "statusLabel": "Current binding status",
+      "bound": "Bound",
+      "notBound": "Not bound",
+      "boundHint": "Your WhatsApp number is linked. Web stays the primary channel; WhatsApp is a backup.",
+      "unboundHint": "Once bound, the system can deliver WhatsApp messages to this number (optional).",
+      "back": "← Back to console",
+      "phone": "WhatsApp number (with country code)",
+      "phonePlaceholder": "6591234567",
+      "sendCode": "Send code",
+      "sending": "Sending…",
+      "codeHint": "A 6-digit verification code will be sent to this number via WhatsApp.",
+      "sentNotice": "Code sent to WhatsApp:",
+      "code": "6-digit code",
+      "codePlaceholder": "123456",
+      "confirm": "Confirm binding",
+      "verifying": "Verifying…",
+      "reenter": "← Re-enter number",
+      "boundSuccess": "Binding successful!",
+      "skipNote": "WhatsApp binding is optional; you can use the full Web console without it.",
+      "loadFailed": "Failed to load binding status.",
+      "loadingState": "Loading…",
+      "conflictError": "This WhatsApp number is already linked to another account.",
+      "rateLimitedError": "Too many requests, please try again later.",
+      "sendFailedError": "Failed to send, check the number format and retry.",
+      "badCodeError": "Incorrect or expired code, please request a new one.",
+      "bindFailedError": "Binding failed, please retry."
     }
   }
 }

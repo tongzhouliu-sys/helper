@@ -46,7 +46,8 @@
       "revise": "Revisi",
       "retire": "Nonaktifkan",
       "back": "← Kembali",
-      "empty": "Tidak ada catatan."
+      "empty": "Tidak ada catatan.",
+      "retry": "Coba lagi"
     },
     "status": {
       "proposed": "Diusulkan",
@@ -167,7 +168,11 @@
       "actions": "Aksi",
       "generate": "Buat paket ekspor",
       "scheduled": " terjadwal ✓",
-      "empty": "Tidak ada anggota asisten."
+      "empty": "Tidak ada anggota asisten.",
+      "ready": "Siap diunduh",
+      "pending": "Diproses",
+      "never": "Belum dibuat",
+      "download": "Unduh"
     },
     "space": {
       "title": "Konfigurasi ruang",
@@ -199,6 +204,36 @@
       "inviteSubmit": "Undang",
       "inviteError": "Undangan gagal, coba lagi.",
       "loadFailed": "Gagal memuat anggota, coba lagi."
+    },
+    "waBinding": {
+      "title": "Tautkan WhatsApp",
+      "subtitle": "Terima pesan melalui WhatsApp setelah ditautkan (opsional)",
+      "statusLabel": "Status tautan saat ini",
+      "bound": "Tertaut",
+      "notBound": "Belum tertaut",
+      "boundHint": "Nomor WhatsApp Anda sudah tertaut. Web tetap menjadi saluran utama; WhatsApp sebagai cadangan.",
+      "unboundHint": "Setelah tertaut, sistem dapat mengirim pesan WhatsApp ke nomor ini (opsional).",
+      "back": "← Kembali ke konsol",
+      "phone": "Nomor WhatsApp (dengan kode negara)",
+      "phonePlaceholder": "6591234567",
+      "sendCode": "Kirim kode",
+      "sending": "Mengirim…",
+      "codeHint": "Kode verifikasi 6 digit akan dikirim ke nomor ini melalui WhatsApp.",
+      "sentNotice": "Kode terkirim ke WhatsApp:",
+      "code": "Kode 6 digit",
+      "codePlaceholder": "123456",
+      "confirm": "Konfirmasi tautan",
+      "verifying": "Memverifikasi…",
+      "reenter": "← Masukkan ulang nomor",
+      "boundSuccess": "Tautan berhasil!",
+      "skipNote": "Penautan WhatsApp bersifat opsional; Anda tetap dapat menggunakan seluruh konsol Web tanpa itu.",
+      "loadFailed": "Gagal memuat status tautan.",
+      "loadingState": "Memuat…",
+      "conflictError": "Nomor WhatsApp ini sudah tertaut ke akun lain.",
+      "rateLimitedError": "Terlalu banyak permintaan, coba lagi nanti.",
+      "sendFailedError": "Gagal mengirim, periksa format nomor dan coba lagi.",
+      "badCodeError": "Kode salah atau kedaluwarsa, minta kode baru.",
+      "bindFailedError": "Gagal menautkan, coba lagi."
     }
   }
 }
