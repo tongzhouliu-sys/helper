@@ -542,3 +542,105 @@ async def test_whatsapp_primary_recipient_preserves_v1_behavior(
     assert {row["channel"] for row in delivery} == {"whatsapp"}
     # web is off → nothing published to realtime.
     assert await redis.zcard(f"rt:recent:{seeded_space['helper_id']}") == 0
+
+
+async def test_deliver_redline_stores_back_translation(
+    migrated_engine: AsyncEngine,
+    seeded_space: dict[str, object],
+    draft_store: DraftStore,
+    fake_pywa_client: AsyncMock,
+    prompt_loader: PromptLoader,
+    outbound: OutboundClient,
+) -> None:
+    """Safety-redline content stores a back_translation under the reserved
+    translations key (01 §U3, 02 §5.7, V1.1 §6.3), so the receiver's inbox
+    and the sender's timeline can surface the redline marker."""
+    back_translated = "厨房台面还有油渍（回译）"
+    llm_client = AsyncMock()
+    llm_client.chat.side_effect = [
+        ChatResult(text=TRANSLATED_TEXT, prompt_tokens=1, completion_tokens=1),
+        ChatResult(text=back_translated, prompt_tokens=1, completion_tokens=1),
+    ]
+
+    space_id = seeded_space["space_id"]
+    owner_id = seeded_space["owner_id"]
+    thread_id = uuid.uuid4()
+    member_id = str(owner_id)
+    draft_id = "draft-redline"
+    payload = _draft_payload(space_id=space_id, thread_id=thread_id)
+    payload["draft"]["level"] = "safety_redline"
+    await draft_store.save(member_id, draft_id, payload)
+    token = ConfirmationToken(TOKEN_SECRET).issue(draft_id, member_id, 300)
+
+    result = await deliver(
+        draft_id=draft_id,
+        member_id=member_id,
+        confirmation_token=token,
+        token_secret=TOKEN_SECRET,
+        engine=migrated_engine,
+        draft_store=draft_store,
+        llm_client=llm_client,
+        prompt_loader=prompt_loader,
+        outbound=outbound,
+    )
+
+    async with migrated_engine.connect() as conn:
+        content = (
+            (
+                await conn.execute(
+                    text("SELECT translations FROM event_content WHERE event_id = :id"),
+                    {"id": result.event_id},
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert content["translations"] == {
+        "en": TRANSLATED_TEXT,
+        "back_translation": back_translated,
+    }
+
+
+async def test_deliver_non_redline_has_no_back_translation(
+    migrated_engine: AsyncEngine,
+    seeded_space: dict[str, object],
+    draft_store: DraftStore,
+    fake_llm_client: AsyncMock,
+    fake_pywa_client: AsyncMock,
+    prompt_loader: PromptLoader,
+    outbound: OutboundClient,
+) -> None:
+    """A hard_standard event must not trigger the back-translation path."""
+    space_id = seeded_space["space_id"]
+    member_id = str(seeded_space["owner_id"])
+    draft_id = "draft-nonredline"
+    thread_id = uuid.uuid4()
+    await draft_store.save(
+        member_id, draft_id, _draft_payload(space_id=space_id, thread_id=thread_id)
+    )
+    token = ConfirmationToken(TOKEN_SECRET).issue(draft_id, member_id, 300)
+    result = await deliver(
+        draft_id=draft_id,
+        member_id=member_id,
+        confirmation_token=token,
+        token_secret=TOKEN_SECRET,
+        engine=migrated_engine,
+        draft_store=draft_store,
+        llm_client=fake_llm_client,
+        prompt_loader=prompt_loader,
+        outbound=outbound,
+    )
+    async with migrated_engine.connect() as conn:
+        content = (
+            (
+                await conn.execute(
+                    text("SELECT translations FROM event_content WHERE event_id = :id"),
+                    {"id": result.event_id},
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert content["translations"] == {"en": TRANSLATED_TEXT}
+    # Only one chat call: the translation. No back-translation round-trip.
+    assert fake_llm_client.chat.call_count == 1

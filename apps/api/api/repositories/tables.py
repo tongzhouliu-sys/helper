@@ -9,6 +9,7 @@ real migrated database (apps/api/tests/repositories/) will surface it.
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     TIMESTAMP,
+    Boolean,
     Column,
     Date,
     ForeignKey,
@@ -39,7 +40,7 @@ member = Table(
     Column("space_id", UUID(as_uuid=True), ForeignKey("household_space.id"), nullable=False),
     Column("role", Text, nullable=False),
     Column("preferred_language", Text, nullable=False),
-    Column("wa_id", Text, nullable=True),       # nullable: Google-only users have no WA number
+    Column("wa_id", Text, nullable=True),  # nullable: Google-only users have no WA number
     Column("google_sub", Text, nullable=True),  # Google OAuth subject identifier
     Column("phone_enc", Text),
     Column("status", Text, nullable=False),
@@ -79,6 +80,20 @@ communication_event = Table(
     Column("related_entries", ARRAY(UUID(as_uuid=True)), nullable=False),
     Column("state", Text, nullable=False),
     Column("delivered_at", TIMESTAMP(timezone=True), nullable=False),
+)
+
+event_content = Table(
+    "event_content",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("event_id", UUID(as_uuid=True), nullable=False),
+    Column("space_id", UUID(as_uuid=True), nullable=False),
+    Column("source_lang", Text, nullable=False),
+    Column("source_text", Text, nullable=False),
+    Column("translations", JSONB, nullable=False),
+    Column("media_refs", ARRAY(UUID(as_uuid=True)), nullable=False),
+    Column("reused_frozen", Boolean, nullable=False),
+    Column("created_at", TIMESTAMP(timezone=True), nullable=False),
 )
 
 fkb_entry = Table(

@@ -58,6 +58,7 @@ export interface ThreadSummary {
   last_event_type: string;
   last_event_at: string | null;
   state: string;
+  last_event_preview?: string | null;
 }
 
 export interface EventView {
@@ -69,6 +70,12 @@ export interface EventView {
   initiator_id: string;
   delivered_at: string | null;
   related_entries: string[];
+  source_lang?: string | null;
+  source_text?: string | null;
+  display_text?: string | null;
+  display_lang?: string | null;
+  back_translation?: string | null;
+  media_refs?: string[];
 }
 
 export interface TaskView {

@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from prompts import PromptLoader
+from schemas.enums import Level
 from schemas.tokens import ConfirmationToken, TokenError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -46,6 +47,7 @@ from worker.llm.client import LLMClient
 from worker.state.drafts import DraftStore
 from worker.tables import communication_event, employment_episode, event_content, member
 from worker.translate.instant import translate_instant
+from worker.translate.redline_backtranslate import generate_back_translation
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +182,22 @@ async def deliver(
         space_id=str(space_id),
     )
 
+    # Safety-redline content carries a back-translation (01 §U3, 02 §5.7,
+    # V1.1 §6.3) so the sender can verify a safety-critical message. Stored
+    # under the reserved `back_translation` key of event_content.translations
+    # (a non-language convention key, not a language slot) — the receiver's
+    # inbox and the sender's timeline both surface this marker.
+    translations: dict[str, str] = {draft["target_lang"]: translation.text}
+    if draft.get("level") == Level.SAFETY_REDLINE:
+        translations["back_translation"] = await generate_back_translation(
+            llm_client,
+            prompt_loader,
+            translated_text=translation.text,
+            source_lang=draft["source_lang"],
+            target_lang=draft["target_lang"],
+            space_id=str(space_id),
+        )
+
     # Routing (V1.1 §2.2): decide per-channel behavior for the recipient.
     # No member_channel rows → WhatsApp only, byte-for-byte the V1.0 path.
     async with engine.connect() as conn:
@@ -232,7 +250,7 @@ async def deliver(
                 space_id=space_id,
                 source_lang=draft["source_lang"],
                 source_text=draft["source_text"],
-                translations={draft["target_lang"]: translation.text},
+                translations=translations,
                 media_refs=[],
                 reused_frozen=False,
                 created_at=now,

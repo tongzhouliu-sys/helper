@@ -22,6 +22,7 @@ from api.channel.confirmation_callback import (
     handle_confirmation_response,
 )
 from api.repositories.events import EventRepository
+from api.repositories.tables import event_content
 from api.repositories.tables import member as member_table
 from api.repositories.visibility import Viewer, ViewerContext
 
@@ -37,6 +38,7 @@ class ThreadSummary(BaseModel):
     last_event_type: str
     last_event_at: datetime | None
     state: str
+    last_event_preview: str | None = None
 
 
 class EventView(BaseModel):
@@ -48,6 +50,12 @@ class EventView(BaseModel):
     initiator_id: str
     delivered_at: datetime | None
     related_entries: list[str]
+    source_lang: str | None = None
+    source_text: str | None = None
+    display_text: str | None = None
+    display_lang: str | None = None
+    back_translation: str | None = None
+    media_refs: list[str] = []
 
 
 class TaskView(BaseModel):
@@ -66,26 +74,81 @@ class ProposalRespondRequest(BaseModel):
     decision: Literal["accept", "revise", "ignore"]
 
 
-async def _viewer(request: Request, member: SessionData) -> ViewerContext:
+async def _viewer(request: Request, member: SessionData) -> tuple[ViewerContext, str | None]:
     space_id = uuid.UUID(member["space_id"])
     member_id = uuid.UUID(member["member_id"])
     async with request.app.state.db_engine.connect() as conn:
         row = (
-            await conn.execute(select(member_table.c.role).where(member_table.c.id == member_id))
+            await conn.execute(
+                select(member_table.c.role, member_table.c.preferred_language).where(
+                    member_table.c.id == member_id
+                )
+            )
         ).first()
-    role = row[0] if row is not None else None
+    if row is None:
+        raise HTTPException(status_code=403, detail="no comm access for this role")
+    role, preferred_language = row[0], row[1]
     if role == "owner":
-        return ViewerContext(space_id=space_id, role=Viewer.OWNER)
+        return ViewerContext(space_id=space_id, role=Viewer.OWNER), preferred_language
     if role == "helper":
-        return ViewerContext(space_id=space_id, role=Viewer.HELPER, member_id=member_id)
+        return (
+            ViewerContext(space_id=space_id, role=Viewer.HELPER, member_id=member_id),
+            preferred_language,
+        )
     raise HTTPException(status_code=403, detail="no comm access for this role")
+
+
+async def _event_contents(
+    request: Request, viewer: ViewerContext, event_ids: list[uuid.UUID]
+) -> dict[str, dict[str, Any]]:
+    """event_content rows keyed by event_id for the given (already-visible)
+    events. Read via SQL only after EventRepository's visibility predicate
+    has already narrowed the set — this helper never filters visibility."""
+    if not event_ids:
+        return {}
+    async with request.app.state.db_engine.connect() as conn:
+        rows = (
+            (
+                await conn.execute(
+                    select(
+                        event_content.c.event_id,
+                        event_content.c.source_lang,
+                        event_content.c.source_text,
+                        event_content.c.translations,
+                        event_content.c.media_refs,
+                    ).where(event_content.c.event_id.in_(event_ids))
+                )
+            )
+            .mappings()
+            .all()
+        )
+    return {str(row["event_id"]): dict(row) for row in rows}
+
+
+def _display_for(
+    content: dict[str, Any] | None, preferred_language: str | None
+) -> tuple[str | None, str | None, str | None, list[str]]:
+    """Resolve the per-viewer display text from an event_content row. Falls
+    back to source_text when the viewer's language has no translation."""
+    if content is None:
+        return None, None, None, []
+    source_text = content.get("source_text")
+    translations = content.get("translations") or {}
+    display_text = source_text
+    display_lang = content.get("source_lang")
+    if preferred_language and preferred_language in translations:
+        display_text = translations[preferred_language]
+        display_lang = preferred_language
+    back_translation = translations.get("back_translation")
+    media_refs = [str(m) for m in (content.get("media_refs") or [])]
+    return display_text, display_lang, back_translation, media_refs
 
 
 @router.get("/threads", response_model=list[ThreadSummary])
 async def list_threads(
     request: Request, member: SessionData = Depends(get_current_web_member)
 ) -> list[ThreadSummary]:
-    viewer = await _viewer(request, member)
+    viewer, preferred_language = await _viewer(request, member)
     events = await EventRepository(request.app.state.db_engine).list_visible(viewer)
 
     latest: dict[str, Any] = {}
@@ -94,6 +157,8 @@ async def list_threads(
         current = latest.get(tid)
         if current is None or _event_sort_key(row) > _event_sort_key(current):
             latest[tid] = row
+    event_ids = [row["id"] for row in latest.values()]
+    contents = await _event_contents(request, viewer, event_ids)
     summaries = [
         ThreadSummary(
             thread_id=str(row["thread_id"]),
@@ -101,6 +166,7 @@ async def list_threads(
             last_event_type=row["event_type"],
             last_event_at=row["delivered_at"],
             state=row["state"],
+            last_event_preview=_preview(contents.get(str(row["id"]), {}), preferred_language),
         )
         for row in latest.values()
     ]
@@ -112,10 +178,11 @@ async def list_threads(
 async def list_thread_events(
     thread_id: str, request: Request, member: SessionData = Depends(get_current_web_member)
 ) -> list[EventView]:
-    viewer = await _viewer(request, member)
+    viewer, preferred_language = await _viewer(request, member)
     events = await EventRepository(request.app.state.db_engine).list_visible(viewer)
     in_thread = [row for row in events if str(row["thread_id"]) == thread_id]
     in_thread.sort(key=_event_sort_key)
+    contents = await _event_contents(request, viewer, [row["id"] for row in in_thread])
     return [
         EventView(
             id=str(row["id"]),
@@ -126,6 +193,12 @@ async def list_thread_events(
             initiator_id=str(row["initiator_id"]),
             delivered_at=row["delivered_at"],
             related_entries=[str(e) for e in row["related_entries"]],
+            source_lang=(content := contents.get(str(row["id"]), {})).get("source_lang"),
+            source_text=content.get("source_text"),
+            display_text=_display_for(content, preferred_language)[0],
+            display_lang=_display_for(content, preferred_language)[1],
+            back_translation=_display_for(content, preferred_language)[2],
+            media_refs=_display_for(content, preferred_language)[3],
         )
         for row in in_thread
     ]
@@ -135,7 +208,7 @@ async def list_thread_events(
 async def mark_event_read(
     event_id: str, request: Request, member: SessionData = Depends(get_current_web_member)
 ) -> dict[str, str]:
-    viewer = await _viewer(request, member)  # 403s agency; scopes to space
+    viewer, _ = await _viewer(request, member)  # 403s agency; scopes to space
     now = datetime.now(UTC)
     async with request.app.state.db_engine.begin() as conn:
         updated = await conn.execute(
@@ -247,3 +320,12 @@ async def respond_proposal(
 def _event_sort_key(row: Any) -> tuple[bool, datetime]:
     delivered = row["delivered_at"]
     return (delivered is not None, delivered or datetime.min.replace(tzinfo=UTC))
+
+
+def _preview(content: dict[str, Any], preferred_language: str | None) -> str | None:
+    """A short preview of the last event's display text for the thread list.
+    Truncated server-side; never a count (G1)."""
+    display_text, _, _, _ = _display_for(content, preferred_language)
+    if not display_text:
+        return None
+    return display_text[:120]

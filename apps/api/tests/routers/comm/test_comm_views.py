@@ -225,3 +225,112 @@ def test_me_consensus_has_no_numeric_evaluation_fields(
     assert item["reason"] == "防止油渍堆积"
     # G1/G3: no numeric evaluation field anywhere in the response.
     assert not any(_NUMERIC_EVAL.search(key) for key in item)
+
+
+async def _seed_event_with_content(
+    engine: AsyncEngine, space_id: uuid.UUID, owner_id: uuid.UUID
+) -> dict[str, Any]:
+    helper = uuid.uuid4()
+    ep = uuid.uuid4()
+    event = uuid.uuid4()
+    helper_wa = f"wa-helper-{helper}"
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO member (id, space_id, role, preferred_language, wa_id, status) "
+                "VALUES (:id, :space_id, 'helper', 'en', :wa, 'active')"
+            ),
+            {"id": helper, "space_id": space_id, "wa": helper_wa},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO employment_episode "
+                "(id, space_id, helper_member_id, start_date, status) "
+                "VALUES (:id, :space_id, :helper, '2026-01-01', 'active')"
+            ),
+            {"id": ep, "space_id": space_id, "helper": helper},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO communication_event "
+                "(id, space_id, episode_id, thread_id, event_type, initiator_id, "
+                " visibility, level, related_entries, state, delivered_at) "
+                "VALUES (:id, :space_id, :ep, :tid, 'issue_request', :owner, "
+                " 'both', 'safety_redline', ARRAY[]::uuid[], 'delivered', now())"
+            ),
+            {
+                "id": event,
+                "space_id": space_id,
+                "ep": ep,
+                "tid": uuid.uuid4(),
+                "owner": owner_id,
+            },
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO event_content (id, event_id, space_id, source_lang, source_text, "
+                " translations, media_refs, reused_frozen, created_at) "
+                "VALUES (:id, :event, :space_id, 'zh', :source_text, "
+                " CAST(:translations AS jsonb), ARRAY[]::uuid[], false, now())"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "event": event,
+                "space_id": space_id,
+                "source_text": "宝宝哭闹时先查看",
+                "translations": (
+                    '{"en": "Check on the baby first", '
+                    '"back_translation": "宝宝哭闹时先查看（回译）"}'
+                ),
+            },
+        )
+    return {"helper": helper, "helper_wa": helper_wa, "event": event}
+
+
+def test_thread_events_return_display_text_per_viewer_language(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_event_with_content,
+        client.app.state.db_engine,
+        seeded_owner["space_id"],
+        seeded_owner["owner_id"],
+    )
+
+    # Owner (preferred_language=zh) sees source text.
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    threads = client.get("/comm/threads").json()
+    assert len(threads) == 1
+    assert threads[0]["last_event_preview"] == "宝宝哭闹时先查看"
+    events = client.get(f"/comm/threads/{threads[0]['thread_id']}/events").json()
+    assert len(events) == 1
+    ev = events[0]
+    assert ev["display_text"] == "宝宝哭闹时先查看"
+    assert ev["display_lang"] == "zh"
+    assert ev["back_translation"] == "宝宝哭闹时先查看（回译）"
+
+    # Helper (preferred_language=en) sees the English translation.
+    _login_helper(client, str(ids["helper_wa"]))
+    events = client.get(f"/comm/threads/{threads[0]['thread_id']}/events").json()
+    assert len(events) == 1
+    ev = events[0]
+    assert ev["display_text"] == "Check on the baby first"
+    assert ev["display_lang"] == "en"
+    assert ev["back_translation"] == "宝宝哭闹时先查看（回译）"
+
+
+def test_thread_events_has_no_numeric_evaluation_or_last_seen_fields(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    client.portal.call(
+        _seed_event_with_content,
+        client.app.state.db_engine,
+        seeded_owner["space_id"],
+        seeded_owner["owner_id"],
+    )
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    threads = client.get("/comm/threads").json()
+    events = client.get(f"/comm/threads/{threads[0]['thread_id']}/events").json()
+    for key in events[0]:
+        assert not _NUMERIC_EVAL.search(key)
+        assert key != "last_seen_at"

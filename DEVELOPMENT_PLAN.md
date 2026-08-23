@@ -953,9 +953,196 @@
 
 ---
 
+## Epic 10：Web 通道接线补齐与控制台功能完备（V1.1 验收回归）
+
+**背景（管理层诊断）**：E1–E9 全部 Task 均按各自验收标准判定完成，但 E8 系列的验收口径几乎都是**组件级 + API 打桩**（"组件流测试（API 打桩）"、"渲染快照测试"）。逐页复核 `apps/console/app/` 全部 21 个 `page.tsx` 后确认：**组件已建成，承载组件的页面未接线**，且其中四处所需的后端读接口**从未存在**。这与 M5.1 的成因完全同类——"接线层从未被列为任务"。本 Epic 是 V1.1 验收（"雇主全程在 Web 完成一次 F1、雇员全程在 Web 完成一次 F2 语音"）的补齐，**不新增任何需求**：每个 Task 均回指 V1.1 §6.2 / §6.3 已明文要求但未交付到位的条目。
+
+**当前实测完成度**：21 页中 完整 11 / 部分 8 / 骨架 2。
+
+**四条已确认的功能性断裂（按严重度）**：
+1. `GET /comm/threads/{id}/events` 的 `EventView` **不返回任何消息正文**（无 text / lang / 回译）。`event_content` 表存有 `source_lang` / `source_text` / `translations`，但接口从不 join。→ 雇员收件箱、我的记录、雇主时间线三处**结构性为空**。
+2. 雇员 `/record` 只挂了 `ComposePanel`，**没有 `DraftReviewPanel`**，也不监听 `draft.updated`。转写确认后草稿进入 generating 就**再无确认入口**——**雇员在 Web 上无法完成发送**，对称 HITL 后半段缺失（01 §2.2 规则 3）。
+3. 无 `GET /me` 身份端点；`authProvider.getIdentity` 硬编码 `{ role: "owner" }`。→ E8-T01 的按角色分流实际未生效。
+4. 无沉淀提议读取端点（仅有 `POST /comm/proposals/{id}/respond`）、无 Web 会话下的条目详情端点。→ 待办区 `proposals` 恒为 `[]`；草稿评审 `entries={[]}`，V1.1 §6.2 明文要求的 chips 永远为空。
+
+**附带确认**：`POST /comm/events/{id}/read` 前端从未调用 → E7-T10 的「任一通道已读即取消 WhatsApp 补达」在 Web 侧是死钩子，雇主/雇员在 Web 读过仍会被补达。
+
+**红线（每个 Task 恒成立）**：不得新增 G1 禁止对象；不得在时间线/收件箱引入「共 N 条」「未读 N」等计数元素；`last_seen_at` 不得进入任何接口响应与界面；出站唯一入口仍是 `POST /comm/drafts/{id}/confirm`；正文读取一律经既有可见性谓词层（E1-T06），前端零自建过滤；控制台导航**仍为七项**，不得因 episodes/onboarding 有 API 就新增第八页（P6 边界）。
+
+**涉及核心目录**：`apps/api/routers/comm/`、`apps/api/repositories/`、`apps/console/app/`、`apps/console/lib/`、`apps/console/messages/`、`tests/`
+
+---
+
+### E10-T01: 事件正文与按视角语言的读取 API
+- **开发目标**：让时间线/收件箱/记录三处能取到消息正文——当前 `EventView` 无正文字段，是本 Epic 的头号阻塞点。
+- **输入**：V1.1 §6.2（时间线）、§6.3（收件箱「本人语言时间线」）；E1-T06 可见性谓词层；`event_content`（`source_lang` / `source_text` / `translations` JSONB）。
+- **输出**：`EventView` 增正文字段——`source_lang`、`source_text`、`display_text`（按**请求者** `preferred_language` 从 `translations` 取，缺失回落 `source_text`）、`display_lang`、`media_refs`；正文读取走既有谓词层，不新增手写过滤；`GET /comm/threads` 增 `last_event_preview`（截断正文，供列表）。
+- **涉及目录**：`apps/api/routers/comm/threads.py`、`apps/api/repositories/`
+- **验收标准**：雇主与雇员对同一事件请求，各自拿到本人语言正文的断言；helper 取 directed 域外事件仍被拒（G2 回归）；响应字段集断言无评分/态度/人格字段且无 `last_seen_at`（G1/G3）；V1.0 与 E7 既有套件保持绿色。
+- **裁定（已定，2026-08-23）**：经复核，`generate_back_translation` 实为**从未被 `deliver` 调用的孤儿函数**（E3-T06 的回译接线缺口），并非"已回给发送方"。产品三处明文（01 §U3「红线级附回译供发送方核对」、02 §5.7「红线级附回译」、V1.1 §6.3「红线内容显示回译标记」）均要求红线内容携带回译。**裁定**：红线内容（`level=safety_redline`）在 `deliver` 时生成回译，落库到 `event_content.translations` 的约定键 `back_translation`（不新增表列、不改 `translations` 的语言键语义，仅追加一个非语言约定键），正文读取 API 对红线内容返回 `back_translation` 字段；收件箱与发送方时间线据此展示回译标记。WhatsApp 发送方 free-form 回译核对消息不属本 Epic（是 E3-T06 的独立缺口），记录在案、另行处理。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T02: `GET /me` 身份端点与前端身份接线
+- **开发目标**：让登录后的角色分流基于真实身份，而非硬编码 owner。
+- **输入**：V1.1 §6.1（按 `member.role` 落入 `(work)` 或 `(helper)`、agency 拒绝进入）；E7-T04 会话；`apps/console/lib/auth-provider.ts`。
+- **输出**：`GET /me`（Web 会话鉴权，返回 `member_id` / `space_id` / `role` / `preferred_language` / `wa_bound`）；`authProvider.getIdentity` 改读真实端点；`app/page.tsx` 按 role 分流（owner→`/comm`、helper→`/inbox`、agency→拒绝）。
+- **涉及目录**：`apps/api/routers/comm/me.py`、`apps/console/lib/`、`apps/console/app/page.tsx`
+- **验收标准**：三角色分流集成测试（agency 403 且无 Web 入口）；响应**不含** `last_seen_at`（G1 断言）；未登录访问返回 401 且前端跳 `/login`。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T03: 沉淀提议 Web 读取端点
+- **开发目标**：补上待办区所缺的读接口——现有仅 respond，无从获知有哪条提议。
+- **输入**：V1.1 §6.2（待办含「沉淀提议」）；E4-T05 / `worker/orchestrator/sediment.py` 的 `SedimentProposalStore`（已有 `get_current(owner_member_id)`，Redis 主库）。
+- **输出**：`GET /comm/proposals/current`（无提议返回 204/空；有则返回 `proposal_id` / `canonical_text` / `reason` / `level` / `layer` / 来源 `event_id`）；沿用「一次一条」语义，不暴露队列全量。
+- **涉及目录**：`apps/api/routers/comm/`
+- **验收标准**：有/无当前提议两分支测试；非 owner 请求被拒；accept/ignore 后再查返回空且队列推进到下一条（与 `_advance_queue` 一致）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T04: Web 会话下的条目详情与对方共识端点
+- **开发目标**：让草稿评审 chips 拿到数据——现有 `/fkb/entries` 与 `/consensus` 均为 Console Bearer 鉴权，Web Cookie 会话取不到。
+- **输入**：V1.1 §6.2（chips「点击展开条目全文、原因、对方共识状态与确认时间」）；E7-T09 谓词层用法。
+- **输出**：`GET /comm/entries?ids=`（Web 会话，按 id 批量返回 `canonical_text` / `reason` / `level` / 请求者对手方的 `consensus_state` 与 `confirmed_at`）；仅返回请求者可见域内条目。
+- **涉及目录**：`apps/api/routers/comm/`
+- **验收标准**：owner 请求返回雇员共识状态、helper 请求返回本人共识状态的双向断言；越权 id 被静默过滤；响应无聚合分值字段（G1/G3 断言，与 E4-T03 同口径）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T05: 雇员草稿确认闭环（对称 HITL 断裂修复）
+- **开发目标**：修复本 Epic 最高产品严重度问题——雇员当前在 Web 上**无法完成发送**。
+- **输入**：01 §2.2 规则 3、§4 F2；V1.1 §6.3（「提交生成 → 草稿确认」）；E8-T06 输出物 `DraftReviewPanel`（已存在，可直接复用）。
+- **输出**：`/record` 页挂载 `DraftReviewPanel`；监听 SSE `draft.updated` → `GET /comm/drafts/current`；mount 时主动拉一次当前草稿（跨通道续作，P13）；发送/修改/取消三分支接 confirm / PATCH / DELETE；chips 数据接 E10-T04。
+- **涉及目录**：`apps/console/app/(helper)/record/`
+- **验收标准**：雇员端「录音 → 转写确认 → 草稿确认 → 送达雇主」Web 全程集成用例通过（V1.1 验收原文口径）；取消后 Redis 无 key（G4 Web 变体）；发送仍唯一经 `POST /comm/drafts/{id}/confirm`（G6 断言）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T06: 雇员收件箱接线
+- **开发目标**：把 `items={[]}` 换成真实数据——组件已就绪，仅缺数据源。
+- **输入**：E10-T01（正文 API）；V1.1 §6.3；`inbox-list.tsx`（`InboxItem` 契约已定）。
+- **输出**：拉取本人线程与事件 → 映射为 `InboxItem`（本人语言正文 + lang 供 TTS + 级别）；SSE `event.delivered` 增量刷新；进入视口/展开时调 `POST /comm/events/{id}/read`（激活 E7-T10 的升级取消钩子）；加载/错误/空三态。
+- **涉及目录**：`apps/console/app/(helper)/inbox/`
+- **验收标准**：收件箱渲染本人语言正文且 TTS 可播；已读上报后 WhatsApp 补达被取消的集成断言；**无任何未读计数/条数统计元素**（G1 前端断言）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T07: 雇主待办区接线
+- **开发目标**：让待办区真正有内容——`TodoPanel` 交互就绪但父组件从不喂数据。
+- **输入**：E10-T03（提议端点）；V1.1 §6.2（待办三类：沉淀提议、总结待确认、雇员提问待回应）。
+- **输出**：挂载时拉当前沉淀提议；总结待确认（`GET /summaries` 筛 draft 态）与雇员提问待回应（`clarification` 且未回应事件）并入待办；SSE `task.created` / `summary.ready` 刷新；应答后本地摘除并回拉下一条。
+- **涉及目录**：`apps/console/app/(work)/comm/`
+- **验收标准**：Web 接受沉淀提议后条目发布成功（贯通 E4-T05，与 E8-T04 同口径但改为**真实数据**验证）；三类待办各一条的渲染用例；无计数徽标（G1）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T08: 草稿评审 chips 与草稿初始拉取
+- **开发目标**：补齐 V1.1 §6.2 明文要求的 chips，并修复草稿仅靠 SSE 触发导致的刷新即丢失。
+- **输入**：E10-T04（条目端点）；`draft-review.tsx`（`EntryDetail` 契约已定）。
+- **输出**：`/comm` 挂载时拉 `GET /comm/drafts/current`；用 `referenced_entries` 批量取条目详情喂 `entries`；chips 弹层展示条目全文/原因/对方共识/确认时间；tone 提示保持「仅提示不拦截」。
+- **涉及目录**：`apps/console/app/(work)/comm/`
+- **验收标准**：chips 数据与后端一致性断言（E8-T03 原验收项的真实数据兑现）；页面刷新后草稿仍在；条目为空时 chips 区不渲染空壳。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T09: 时间线正文、多线程与已读回执
+- **开发目标**：时间线当前只取**第一个** thread 且只显示 `event_type`，无正文、无切换。
+- **输入**：E10-T01；V1.1 §6.2（「按线程聚合的事件流，三类事件与 system 事件可视区分；语音可回放；无任何计数统计」）。
+- **输出**：线程列表 + 选中态切换；事件渲染正文；三类事件与 system 事件（共享留痕、总结）视觉区分；语音 `media_refs` 回放；可见事件调 `markRead`；加载/错误态（替换现有 `.catch(() => undefined)` 静默吞错）。
+- **涉及目录**：`apps/console/app/(work)/comm/`
+- **验收标准**：可见域渲染测试（helper 相关事件对 owner 可见性正确）；共享留痕 system 事件出现在时间线（G5 前端落点）；无统计组件断言（G1）。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T10: 我的记录正文与导出状态
+- **开发目标**：记录页当前仅显示 `event_type · delivered_at`，且导出仅 enqueue 无反馈。
+- **输入**：E10-T01；V1.1 §6.3（「全部生效记录浏览 + 自助导出申请」）；G4 权利自助化。
+- **输出**：记录列表渲染本人语言正文；导出申请后展示受理状态与后续获取方式说明；加载/错误态。
+- **涉及目录**：`apps/console/app/(helper)/records/`
+- **验收标准**：页面数据与谓词层返回一致断言；导出触发 job（打桩断言）；无评价类元素。
+- **待确认（裁定已定，2026-08-23）**：复核发现两件事——(1) `routers/exports.py` 与 `routers/comm/me.py` 的导出 job 都只返回 `{status}` 且 `helper_export.run_helper_export` 签名是 `(space_id, helper_member_id)`，而 `me.py::my_export` 却传 `member_id=`（**参数名不匹配，当前触发即 job 报错**，真实 bug）；(2) helper 导出物写入 `exports/helper/{id}.json|.pdf` 但无任何查询/下载端点。**裁定**：新增 `GET /me/export`（返回最近一次导出包状态 + 下载引用）与 `GET /me/export/download`（返回打包文件），helper 自服务闭环；`my_export` 的 `member_id=` 改为 `helper_member_id=`（修复 bug）。控制台 `POST /export/helper/{id}` 侧状态查询留待 T13 依需补齐，本 Task 只做雇员自服务侧。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T11: 空间配置页
+- **开发目标**：把骨架页实做——后端 `GET/PATCH /space` 早已存在，缺的只是前端。
+- **输入**：02 §7.2、§7.3（七页之一：「空间配置（语言集、规范语言）」）；`apps/api/routers/space.py`。
+- **输出**：读取并编辑 `canonical_language` 与 `language_set`；表单套 E9 组件（`Input`/`Select`/`Button`/`StateView`）；保存成功/失败反馈；文案入 `admin.space` i18n 段（四语）。
+- **涉及目录**：`apps/console/app/(admin)/space/`
+- **验收标准**：对接真实 API 的读改存演练通过；写操作入 audit（与 02 §8「控制台全部写操作入账」一致）；四语缺键为零；无统计元素。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T12: 成员管理页
+- **开发目标**：把骨架页实做——`GET/POST /members` 与 `POST /members/{id}/bind` 均已存在。
+- **输入**：02 §7.2、§7.3（七页之一：「成员与号码绑定」）；01 §3.1、§M1。
+- **输出**：成员列表（角色、首选语言、状态、绑定号码）；邀请新成员表单；手动激活（bind）操作与 PDPA 同意留痕提示；状态列用 `StatusPill`。
+- **涉及目录**：`apps/console/app/(admin)/members/`
+- **验收标准**：邀请 → 绑定全流程对接真实 API 演练通过；绑定动作产生 consent audit 记录断言；号码展示遵循既有加密/脱敏约定；无评分/时长元素。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T13: 导出触发页与 WhatsApp 绑定页收口
+- **开发目标**：收掉两处「触发后无下文」的半成品。
+- **输入**：E10-T10 的裁定结果；`summaries/export/page.tsx`、`settings/wa-binding/page.tsx`。
+- **输出**：导出页——按 E10-T10 裁定补状态/下载或明确文案说明，补错误重试；wa-binding 页——纳入 `ConsoleShell` 与 `Authenticated`（当前游离在鉴权壳外）、展示当前绑定状态、提供返回控制台入口。
+- **涉及目录**：`apps/console/app/(admin)/summaries/export/`、`apps/console/app/(admin)/settings/wa-binding/`
+- **验收标准**：未登录访问 wa-binding 被重定向到登录（当前缺失）；绑定状态与 `GET /me` 一致；导出页无「触发后静默」路径。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T14: work / helper 两端设计系统与四语文案对齐
+- **开发目标**：Epic 9 的范围仅 `(admin)`，`(work)` 与 `(helper)` 仍是 inline style + 硬编码中文；E8-T09 声称的「四语全量界面文案」实测只覆盖导航标签。
+- **输入**：E9-T01~T03 的 token 与组件库；V1.1 §6.3（移动优先）、§6.4（四语）；现状：`messages/*.json` 的 `workbench` 段仅 5 键、`helper` 段仅 6 键，页面内「录音撰写」「暂无消息」「草稿评审」「源语言」「问题 / 请求」等均为硬编码。
+- **输出**：`(work)` 与 `(helper)` 全部页面与子组件改用 token + CSS Modules + E9 组件；`workbench.*` / `helper.*` 命名空间补齐全量文案并四语同步；helper 端保持移动优先与**六项导航**不变。
+- **涉及目录**：`apps/console/app/(work)/`、`apps/console/app/(helper)/`、`apps/console/messages/`
+- **验收标准**：四语缺键检查为零；亮暗两套对比度可读、键盘焦点可见；移动视口不破版；导航仍为六项（G1 边界断言）；文案 G3 审查无评价性措辞。
+- **状态**：
+  - [ ] 未完成
+
+---
+
+### E10-T15: 接线层 E2E 与治理回归
+- **开发目标**：把本 Epic 的验收从「组件 + 打桩」升级为「页面 + 真实 API」，堵住 E8 留下的口径漏洞。
+- **输入**：E10-T01 ~ E10-T14；E8-T10 既有 Playwright 套件、E8-T11 既有治理套件。
+- **输出**：Playwright 场景改为驱动**真实页面接线**——雇主 Web 全程 F1、雇员 Web 全程 F2 语音（覆盖 E10-T05 修复）、Web 已读取消 WhatsApp 补达、跨通道草稿续作；治理增量断言——收件箱/时间线无计数元素、`/me` 与事件响应无 `last_seen_at`、Web 发送路径唯一。
+- **涉及目录**：`tests/e2e/`、`tests/governance/`、`.github/workflows/`
+- **验收标准**：新增套件 CI 全绿且纳入必过；V1.0 / E7 / E8 全部既有套件保持绿色；构造一次绕过 confirm 的发送与一次越权事件正文读取，均被阻断。
+- **状态**：
+  - [ ] 未完成
+
+---
+
 # 开发顺序与执行指令
 
-1. 1. 严格按照 E1 → E2 → E3 → E4 → E5 → E6 → E7 → E8 的顺序开发。
+1. 1. 严格按照 E1 → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 的顺序开发。
 2. Claude Code 每次仅允许完成一个 Task。
 3. 完成后更新本文件中的 Task 状态。
 4. 更新完毕后，立即停止开发，等待人类下达下一次指令。
