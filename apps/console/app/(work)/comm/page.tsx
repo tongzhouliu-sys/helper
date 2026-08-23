@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { commApi, type CurrentDraft } from "@/lib/comm/api";
+import { commApi, type CurrentDraft, type CurrentProposal, type EventView, type SummaryView } from "@/lib/comm/api";
 import { useRealtime } from "@/lib/realtime/use-realtime";
 import { ComposePanel } from "./compose";
 import { DraftReviewPanel } from "./draft-review";
 import { Timeline, type TimelineEvent } from "./timeline";
-import { TodoPanel, type Proposal } from "./todo";
+import { TodoPanel, type Proposal, type QuestionTodo } from "./todo";
 
 /** Workbench home (E8-T02/T03/T04): compose entry, draft review, timeline,
  * to-do, and a summaries link. Wired to SSE so drafts/events refresh live. */
@@ -19,20 +19,58 @@ export default function CommWorkbenchPage() {
   const [draft, setDraft] = useState<CurrentDraft | null>(null);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [summaries, setSummaries] = useState<SummaryView[]>([]);
+  const [questions, setQuestions] = useState<QuestionTodo[]>([]);
 
   const refreshTimeline = useCallback(() => {
     commApi
       .listThreads()
       .then(async (threads) => {
-        if (threads.length === 0) return setEvents([]);
-        setEvents(await commApi.listThreadEvents(threads[0].thread_id));
+        if (threads.length === 0) {
+          setEvents([]);
+          setQuestions([]);
+          return;
+        }
+        const all: EventView[] = [];
+        for (const thread of threads) {
+          all.push(...(await commApi.listThreadEvents(thread.thread_id)));
+        }
+        all.sort((a, b) => (a.delivered_at ?? "").localeCompare(b.delivered_at ?? ""));
+        setEvents(all);
+        // Helper clarification events awaiting a reply: clarification events
+        // initiated by the helper and still in the delivered state.
+        setQuestions(
+          all
+            .filter((ev) => ev.event_type === "clarification" && ev.state === "delivered")
+            .map((ev) => ({
+              id: ev.id,
+              preview: ev.display_text ?? ev.source_text ?? "",
+            })),
+        );
       })
       .catch(() => undefined);
   }, []);
 
+  const refreshTodo = useCallback(() => {
+    commApi
+      .getCurrentProposal()
+      .then((p) => {
+        if (!p) return setProposals([]);
+        setProposals([
+          { id: p.proposal_id, canonical_text: p.canonical_text, reason: p.reason },
+        ]);
+      })
+      .catch(() => setProposals([]));
+    commApi
+      .listSummaries()
+      .then((rows) => setSummaries(rows.filter((s) => s.status === "draft")))
+      .catch(() => setSummaries([]));
+  }, []);
+
   useEffect(() => {
     refreshTimeline();
-  }, [refreshTimeline]);
+    refreshTodo();
+  }, [refreshTimeline, refreshTodo]);
 
   useRealtime((event) => {
     if (event.type === "draft.transcript_ready") {
@@ -46,6 +84,9 @@ export default function CommWorkbenchPage() {
     }
     if (event.type === "event.delivered") {
       refreshTimeline();
+    }
+    if (event.type === "task.created" || event.type === "summary.ready") {
+      refreshTodo();
     }
   });
 
@@ -68,8 +109,13 @@ export default function CommWorkbenchPage() {
         <h2>{t("todo")}</h2>
         <TodoPanel
           proposals={proposals}
+          summaries={summaries}
+          questions={questions}
           api={commApi}
-          onProposalResolved={(id) => setProposals((prev) => prev.filter((p) => p.id !== id))}
+          onProposalResolved={(id) => {
+            setProposals((prev) => prev.filter((p) => p.id !== id));
+            refreshTodo();
+          }}
         />
       </section>
 

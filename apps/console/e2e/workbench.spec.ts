@@ -9,6 +9,10 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ contentType: "text/event-stream", body: ": idle\n\n" }),
   );
   await page.route("**/comm/threads", (route) => route.fulfill({ json: [] }));
+  await page.route("**/comm/proposals/current", (route) =>
+    route.fulfill({ status: 200, body: "null" }),
+  );
+  await page.route("**/summaries", (route) => route.fulfill({ json: [] }));
 });
 
 test("employer lands in the workbench and composes (F1 entry)", async ({ page }) => {
@@ -57,4 +61,32 @@ test("WhatsApp-drafted draft is confirmable on Web (cross-channel)", async ({ pa
   await expect(page.getByText("Wipe the counter")).toBeVisible();
   await page.getByRole("button", { name: "发送" }).click();
   await expect.poll(() => confirmed).toBe(true);
+});
+
+test("employer todo shows the sediment proposal and accepts it (publish flow)", async ({
+  page,
+}) => {
+  await page.route("**/comm/proposals/current", (route) =>
+    route.fulfill({
+      json: {
+        proposal_id: "p1",
+        canonical_text: "厨房台面每日擦拭",
+        reason: "防止油渍堆积",
+        level: "hard_standard",
+        layer: "l2_standard",
+        event_id: "e1",
+      },
+    }),
+  );
+  await page.route("**/summaries", (route) => route.fulfill({ json: [] }));
+  let accepted: unknown = null;
+  await page.route("**/comm/proposals/p1/respond", async (route) => {
+    accepted = route.request().postDataJSON();
+    await route.fulfill({ status: 202, json: { status: "accepted", decision: "accept" } });
+  });
+
+  await page.goto("/comm");
+  await expect(page.getByText("厨房台面每日擦拭")).toBeVisible();
+  await page.getByRole("button", { name: "入库" }).click();
+  await expect.poll(() => accepted).toMatchObject({ decision: "accept" });
 });

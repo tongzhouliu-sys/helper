@@ -5,6 +5,8 @@
  * double-submit CSRF header read from the readable web_csrf cookie.
  */
 
+import { apiFetch } from "../api-client";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export type EventType = "issue_request" | "recognition" | "clarification";
@@ -88,6 +90,23 @@ export interface TaskView {
 
 export type ProposalDecision = "accept" | "revise" | "ignore";
 
+export interface CurrentProposal {
+  proposal_id: string;
+  canonical_text: string;
+  reason: string;
+  level: string;
+  layer: string;
+  event_id: string;
+}
+
+export interface SummaryView {
+  id: string;
+  period_type: string;
+  range_start: string;
+  range_end: string;
+  status: string;
+}
+
 export interface PushSubscriptionBody {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -121,6 +140,8 @@ export interface CommApi {
   listTasks(): Promise<TaskView[]>;
   respondTask(taskId: string, responseId: string): Promise<{ status: string }>;
   respondProposal(proposalId: string, decision: ProposalDecision): Promise<void>;
+  getCurrentProposal(): Promise<CurrentProposal | null>;
+  listSummaries(): Promise<SummaryView[]>;
   markRead(eventId: string): Promise<void>;
   getEntryDetails(ids: string[]): Promise<EntryDetail[]>;
   getMyConsensus(): Promise<ConsensusItem[]>;
@@ -153,6 +174,8 @@ export const commApi: CommApi = {
       method: "POST",
       body: JSON.stringify({ decision }),
     }),
+  getCurrentProposal: () => commFetch("/comm/proposals/current"),
+  listSummaries: () => apiFetch("/summaries"),
   markRead: (eventId) => commFetch(`/comm/events/${eventId}/read`, { method: "POST" }),
   getEntryDetails: (ids) =>
     commFetch(`/comm/entries?${ids.map((id) => `ids=${encodeURIComponent(id)}`).join("&")}`),

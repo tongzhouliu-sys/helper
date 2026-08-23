@@ -59,8 +59,43 @@ describe("TodoPanel", () => {
   it("accepting a sediment proposal responds accept (E4-T05 publish flow)", async () => {
     const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
     const proposals: Proposal[] = [{ id: "p1", canonical_text: "新标准", reason: "原因" }];
-    const { getByText } = render(<TodoPanel proposals={proposals} api={api} />);
+    const { getByText } = render(
+      <TodoPanel proposals={proposals} summaries={[]} questions={[]} api={api} />,
+    );
     fireEvent.click(getByText("入库"));
     await waitFor(() => expect(api.respondProposal).toHaveBeenCalledWith("p1", "accept"));
+  });
+
+  it("renders all three todo kinds without any counting element (G1)", () => {
+    const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
+    const { getByTestId, container } = render(
+      <TodoPanel
+        proposals={[{ id: "p1", canonical_text: "新标准", reason: "原因" }]}
+        summaries={[
+          {
+            id: "s1",
+            period_type: "monthly",
+            range_start: "2026-06-01",
+            range_end: "2026-06-30",
+            status: "draft",
+          },
+        ]}
+        questions={[{ id: "q1", preview: "燃气要怎么关？" }]}
+        api={api}
+      />,
+    );
+    expect(getByTestId("todo-proposal")).toBeTruthy();
+    expect(getByTestId("todo-summary")).toBeTruthy();
+    expect(getByTestId("todo-question")).toBeTruthy();
+    // no counting / badge element.
+    expect(container.querySelector(".count, .badge, .chart, [data-count]")).toBeNull();
+  });
+
+  it("shows empty state when nothing is pending", () => {
+    const api = { respondProposal: vi.fn().mockResolvedValue(undefined) } as unknown as CommApi;
+    const { getByTestId } = render(
+      <TodoPanel proposals={[]} summaries={[]} questions={[]} api={api} />,
+    );
+    expect(getByTestId("todo-empty")).toBeTruthy();
   });
 });
