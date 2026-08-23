@@ -57,7 +57,9 @@
       "frozen": "Dibekukan",
       "machine_draft": "Draf mesin",
       "informed": "Diberi tahu",
-      "understood": "Dipahami"
+      "understood": "Dipahami",
+      "invited": "Diundang",
+      "active": "Aktif"
     },
     "level": {
       "safety_redline": "Batas aman",
@@ -181,7 +183,22 @@
     },
     "members": {
       "title": "Ikatan anggota",
-      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya."
+      "empty": "Kerangka halaman — formulir lengkap menyusul di tugas berikutnya.",
+      "role": "Peran",
+      "preferredLanguage": "Bahasa pilihan",
+      "status": "Status",
+      "phone": "Nomor",
+      "actions": "Aksi",
+      "bind": "Aktifkan ikatan",
+      "bindHint": "Aktivasi manual mencatat jejak persetujuan PDPA.",
+      "bindDone": "Aktif ✓",
+      "invite": "Undang anggota",
+      "inviteRole": "Peran",
+      "inviteLanguage": "Bahasa pilihan",
+      "invitePhone": "Nomor WhatsApp",
+      "inviteSubmit": "Undang",
+      "inviteError": "Undangan gagal, coba lagi.",
+      "loadFailed": "Gagal memuat anggota, coba lagi."
     }
   }
 }

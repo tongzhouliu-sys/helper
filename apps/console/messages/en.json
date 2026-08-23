@@ -57,7 +57,9 @@
       "frozen": "Frozen",
       "machine_draft": "Machine draft",
       "informed": "Informed",
-      "understood": "Understood"
+      "understood": "Understood",
+      "invited": "Invited",
+      "active": "Active"
     },
     "level": {
       "safety_redline": "Safety redline",
@@ -181,7 +183,22 @@
     },
     "members": {
       "title": "Member binding",
-      "empty": "Page skeleton — the full form lands with a later task."
+      "empty": "Page skeleton — the full form lands with a later task.",
+      "role": "Role",
+      "preferredLanguage": "Preferred language",
+      "status": "Status",
+      "phone": "Phone",
+      "actions": "Actions",
+      "bind": "Activate binding",
+      "bindHint": "Manual activation records a PDPA consent trail.",
+      "bindDone": "Activated ✓",
+      "invite": "Invite member",
+      "inviteRole": "Role",
+      "inviteLanguage": "Preferred language",
+      "invitePhone": "WhatsApp number",
+      "inviteSubmit": "Invite",
+      "inviteError": "Invite failed, please retry.",
+      "loadFailed": "Failed to load members, please retry."
     }
   }
 }

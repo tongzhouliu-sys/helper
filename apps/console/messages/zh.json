@@ -57,7 +57,9 @@
       "frozen": "已冻结",
       "machine_draft": "机翻初稿",
       "informed": "已告知",
-      "understood": "已理解"
+      "understood": "已理解",
+      "invited": "已邀请",
+      "active": "已激活"
     },
     "level": {
       "safety_redline": "安全红线",
@@ -181,7 +183,22 @@
     },
     "members": {
       "title": "成员绑定",
-      "empty": "页面骨架，具体表单待后续任务实现。"
+      "empty": "页面骨架，具体表单待后续任务实现。",
+      "role": "角色",
+      "preferredLanguage": "首选语言",
+      "status": "状态",
+      "phone": "号码",
+      "actions": "操作",
+      "bind": "激活绑定",
+      "bindHint": "手动激活将记录 PDPA 同意留痕。",
+      "bindDone": "已激活 ✓",
+      "invite": "邀请新成员",
+      "inviteRole": "角色",
+      "inviteLanguage": "首选语言",
+      "invitePhone": "WhatsApp 号码",
+      "inviteSubmit": "邀请",
+      "inviteError": "邀请失败，请重试。",
+      "loadFailed": "成员列表加载失败，请重试。"
     }
   }
 }

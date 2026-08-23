@@ -57,7 +57,9 @@
       "frozen": "Naka-freeze",
       "machine_draft": "Machine draft",
       "informed": "Napaalam",
-      "understood": "Naunawaan"
+      "understood": "Naunawaan",
+      "invited": "Inimbitahan",
+      "active": "Aktibo"
     },
     "level": {
       "safety_redline": "Safety redline",
@@ -181,7 +183,22 @@
     },
     "members": {
       "title": "Pagbubuklod ng miyembro",
-      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task."
+      "empty": "Balangkas ng pahina — ipapatupad ang buong form sa susunod na task.",
+      "role": "Papel",
+      "preferredLanguage": "Gustong wika",
+      "status": "Katayuan",
+      "phone": "Telepono",
+      "actions": "Mga aksyon",
+      "bind": "I-activate ang binding",
+      "bindHint": "Ang manu-manong activation ay nagtatala ng trail ng pahintulot ng PDPA.",
+      "bindDone": "Na-activate ✓",
+      "invite": "Mag-imbita ng miyembro",
+      "inviteRole": "Papel",
+      "inviteLanguage": "Gustong wika",
+      "invitePhone": "Numero ng WhatsApp",
+      "inviteSubmit": "Mag-imbita",
+      "inviteError": "Nabigo ang imbitasyon, subukan muli.",
+      "loadFailed": "Nabigo ang pag-load ng mga miyembro, subukan muli."
     }
   }
 }

@@ -9,6 +9,7 @@ export function statusTone(status: string): StatusTone {
     case "published":
     case "confirmed":
     case "understood":
+    case "active":
       return "success";
     case "frozen":
       return "accent";
@@ -18,6 +19,7 @@ export function statusTone(status: string): StatusTone {
     case "draft":
     case "machine_draft":
     case "informed":
+    case "invited":
     default:
       return "neutral";
   }
