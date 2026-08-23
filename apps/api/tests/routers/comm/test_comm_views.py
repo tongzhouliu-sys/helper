@@ -437,3 +437,55 @@ def test_current_proposal_returns_proposal_and_rejects_helper(
     # Helper has no proposal todo.
     _login_helper(client, str(ids["helper1_wa"]))
     assert client.get("/comm/proposals/current").status_code == 403
+
+
+def test_entries_owner_sees_active_helper_consensus_helper_sees_own(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    entry_id = str(ids["entry"])
+
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    body = client.get(f"/comm/entries?ids={entry_id}").json()
+    assert len(body) == 1
+    assert body[0]["id"] == entry_id
+    assert body[0]["canonical_text"] == "厨房台面每日擦拭"
+    assert body[0]["reason"] == "防止油渍堆积"
+    assert body[0]["level"] == "hard_standard"
+    # Owner sees the active helper's consensus state.
+    assert body[0]["consensus_state"] == "informed"
+
+    _login_helper(client, str(ids["helper1_wa"]))
+    body = client.get(f"/comm/entries?ids={entry_id}").json()
+    assert len(body) == 1
+    assert body[0]["consensus_state"] == "informed"  # own state
+
+
+def test_entries_silently_filters_out_of_domain_ids(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    # helper1 is the active helper for ep1; helper2 (ep2) also exists but
+    # consensus_state for the entry is only helper1's. An unknown id is dropped.
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    unknown = str(uuid.uuid4())
+    body = client.get(f"/comm/entries?ids={unknown}&ids={ids['entry']}").json()
+    assert [item["id"] for item in body] == [str(ids["entry"])]
+
+
+def test_entries_has_no_numeric_evaluation_fields(
+    client: TestClient, seeded_owner: dict[str, object]
+) -> None:
+    ids = client.portal.call(
+        _seed_graph, client.app.state.db_engine, seeded_owner["space_id"], seeded_owner["owner_id"]
+    )
+    _login_owner(client, str(seeded_owner["owner_wa_id"]))
+    body = client.get(f"/comm/entries?ids={ids['entry']}").json()
+    assert len(body) == 1
+    for key in body[0]:
+        assert not _NUMERIC_EVAL.search(key)
+        assert key != "last_seen_at"

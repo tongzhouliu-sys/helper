@@ -7,11 +7,13 @@ Task response is idempotent across channels: once resolved, a second answer
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
+from schemas.enums import EpisodeStatus
 from sqlalchemy import select, text
 
 from api.auth.csrf import require_csrf
@@ -21,8 +23,10 @@ from api.channel.confirmation_callback import (
     NoActiveConfirmationTaskError,
     handle_confirmation_response,
 )
+from api.repositories.consensus import ConsensusStateRepository
 from api.repositories.events import EventRepository
-from api.repositories.tables import event_content
+from api.repositories.fkb import FkbEntryRepository
+from api.repositories.tables import employment_episode, event_content
 from api.repositories.tables import member as member_table
 from api.repositories.visibility import Viewer, ViewerContext
 from api.state.sediment import SedimentProposalReader
@@ -82,6 +86,15 @@ class ProposalView(BaseModel):
     level: str
     layer: str
     event_id: str
+
+
+class EntryDetailView(BaseModel):
+    id: str
+    canonical_text: str
+    reason: str
+    level: str
+    consensus_state: str | None = None
+    confirmed_at: datetime | None = None
 
 
 async def _viewer(request: Request, member: SessionData) -> tuple[ViewerContext, str | None]:
@@ -336,6 +349,77 @@ async def current_proposal(
         layer=payload["layer"],
         event_id=payload["event_id"],
     )
+
+
+@router.get("/entries", response_model=list[EntryDetailView])
+async def list_entry_details(
+    request: Request,
+    member: SessionData = Depends(get_current_web_member),
+    ids: list[uuid.UUID] = Query(default_factory=list),
+) -> list[EntryDetailView]:
+    """Referenced-entry chips for the draft-review panel (V1.1 §6.2). Web
+    session reads entry canonical text / reason / level plus the *counterpart's*
+    consensus state: for the owner that's the space's active helper; for a
+    helper it's their own state (the owner has no consensus_state). Visibility
+    is enforced by the predicate layer — ids outside the viewer's domain are
+    silently dropped, never surfaced as 404."""
+    viewer, _ = await _viewer(request, member)
+    repo = FkbEntryRepository(request.app.state.db_engine)
+    entries = await repo.list_visible(viewer)
+    wanted = {uid for uid in ids}
+    by_id = {row["id"]: row for row in entries if row["id"] in wanted}
+
+    consensus_rows: Sequence[Any] = []
+    if by_id:
+        consensus_repo = ConsensusStateRepository(request.app.state.db_engine)
+        consensus_rows = await consensus_repo.list_visible(viewer)
+
+    # Resolve the counterpart helper for the owner: the active episode's helper.
+    if viewer.role is Viewer.OWNER and by_id:
+        async with request.app.state.db_engine.connect() as conn:
+            ep_rows = (
+                await conn.execute(
+                    select(employment_episode.c.helper_member_id).where(
+                        employment_episode.c.space_id == viewer.space_id,
+                        employment_episode.c.status == EpisodeStatus.ACTIVE.value,
+                    )
+                )
+            ).all()
+        active_helpers = {row[0] for row in ep_rows}
+    else:
+        active_helpers = set()
+
+    result: list[EntryDetailView] = []
+    for entry_id in ids:
+        row = by_id.get(entry_id)
+        if row is None:
+            continue  # outside the viewer's domain — silently filtered
+        consensus_state_val: str | None = None
+        confirmed_at: datetime | None = None
+        for crow in consensus_rows:
+            if crow["entry_id"] != entry_id:
+                continue
+            if viewer.role is Viewer.HELPER:
+                # helper sees their own state (already scoped by the repo).
+                consensus_state_val = crow["state"]
+                confirmed_at = crow["confirmed_at"]
+                break
+            # owner sees the active helper's state.
+            if crow["helper_member_id"] in active_helpers:
+                consensus_state_val = crow["state"]
+                confirmed_at = crow["confirmed_at"]
+                break
+        result.append(
+            EntryDetailView(
+                id=str(row["id"]),
+                canonical_text=row["canonical_text"],
+                reason=row["reason"],
+                level=row["level"],
+                consensus_state=consensus_state_val,
+                confirmed_at=confirmed_at,
+            )
+        )
+    return result
 
 
 @router.post(
